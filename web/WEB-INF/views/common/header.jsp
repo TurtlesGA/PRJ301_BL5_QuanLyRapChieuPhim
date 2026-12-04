@@ -1,0 +1,121 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Starlight View Cinema (SVC)</title>
+    <link rel="icon" type="image/jpeg" href="${pageContext.request.contextPath}/assets/images/svc-logo.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=5">
+    <script>
+        window.SVC_CONTEXT_PATH = '${pageContext.request.contextPath}';
+    </script>
+</head>
+<body>
+<header class="svc-header">
+    <div class="svc-container svc-header-inner">
+        <a href="${pageContext.request.contextPath}/StarlightViewCinemaPRJ301" class="svc-logo" title="Starlight View Cinema">
+            <img src="${pageContext.request.contextPath}/assets/images/svc-logo.jpg"
+                 alt="SVCinema" class="svc-logo-img">
+            <span class="svc-logo-wordmark">SVCinema</span>
+        </a>
+
+        <form class="svc-search-form" action="${pageContext.request.contextPath}/movies" method="get">
+            <input type="text" name="q" value="<c:out value='${param.q}'/>"
+                   placeholder="Tìm kiếm phim, thể loại..."
+                   data-i18n-placeholder="nav.searchPlaceholder">
+            <button type="submit" aria-label="Search">
+                <i class="ti ti-search"></i>
+            </button>
+        </form>
+
+        <nav class="svc-nav">
+            <div class="svc-nav-item">
+                <a href="${pageContext.request.contextPath}/movies" class="svc-nav-trigger">
+                    <span data-i18n="nav.movies">Phim</span>
+                    <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
+                </a>
+                <div class="svc-dropdown-box">
+                    <a href="${pageContext.request.contextPath}/movies?status=NOW_SHOWING" class="svc-dropdown-link">
+                        <i class="ti ti-movie"></i>
+                        <span data-i18n="nav.nowShowing">Phim Đang Chiếu</span>
+                    </a>
+                    <a href="${pageContext.request.contextPath}/movies?status=COMING_SOON" class="svc-dropdown-link">
+                        <i class="ti ti-calendar-star"></i>
+                        <span data-i18n="nav.comingSoon">Phim Sắp Chiếu</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="svc-nav-item">
+                <a href="${pageContext.request.contextPath}/theaters" class="svc-nav-trigger">
+                    <span data-i18n="nav.theaters">Rạp SVC</span>
+                    <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
+                </a>
+                <div class="svc-dropdown-box">
+                    <a href="${pageContext.request.contextPath}/theaters" class="svc-dropdown-link">
+                        <i class="ti ti-building-store"></i>
+                        <span data-i18n="nav.allTheaters">Tất Cả Các Rạp</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="svc-nav-item">
+                <a href="${pageContext.request.contextPath}/info?page=theater-rules" class="svc-nav-trigger">
+                    <span data-i18n="nav.more">Xem Thêm</span>
+                    <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
+                </a>
+                <div class="svc-dropdown-box">
+                    <a href="${pageContext.request.contextPath}/info?page=theater-rules" class="svc-dropdown-link">
+                        <i class="ti ti-shield-check"></i>
+                        <span data-i18n="nav.svcRule">SVC Rule</span>
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="svc-header-actions">
+            <a href="javascript:void(0)" class="svc-buy-ticket-btn">
+                <i class="ti ti-ticket" style="font-size: 1.1rem;"></i>
+                <span data-i18n="nav.buyTicket">Mua Vé Ngay</span>
+            </a>
+
+            <div class="svc-lang-toggle" role="group" aria-label="Language">
+                <button type="button" class="svc-lang-btn active" data-lang="vi">VI</button>
+                <button type="button" class="svc-lang-btn" data-lang="en">EN</button>
+            </div>
+
+            <c:choose>
+                <c:when test="${not empty sessionScope.currentUser}">
+                    <div class="svc-user-menu" id="svcUserMenu">
+                        <button type="button" class="svc-member-btn" id="svcUserMenuTrigger">
+                            <i class="ti ti-user-check"></i>
+                            <span><c:out value="${sessionScope.currentUser.fullName}"/></span>
+                        </button>
+                        <div class="svc-user-dropdown">
+                            <div class="svc-user-meta">
+                                <strong><c:out value="${sessionScope.currentUser.fullName}"/></strong>
+                                <span><c:out value="${sessionScope.currentUser.role}"/></span>
+                            </div>
+                            <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
+                                <i class="ti ti-logout"></i>
+                                <span data-i18n="nav.logout">Đăng xuất</span>
+                            </button>
+                        </div>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                    <button type="button" class="svc-member-btn" data-open-auth="login">
+                        <i class="ti ti-user"></i>
+                        <span data-i18n="nav.member">Thành viên</span>
+                    </button>
+                </c:otherwise>
+            </c:choose>
+        </div>
+    </div>
+</header>

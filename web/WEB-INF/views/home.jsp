@@ -1,0 +1,158 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<jsp:include page="/WEB-INF/views/common/header.jsp"/>
+
+<main>
+    <!-- HERO CAROUSEL (Image 1 Style with Left/Right Shadow Arrows) -->
+    <section class="svc-hero" id="svcHeroCarousel">
+        <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+            <div class="svc-hero-slide ${loop.first ? 'active' : ''}">
+                <div class="svc-hero-bg" style="background-image: url('${movie.backdropUrl}');"></div>
+                <div class="svc-hero-scrim"></div>
+                <div class="svc-container svc-hero-content">
+                    <div class="svc-hero-eyebrow" data-i18n="home.heroEyebrow">STARLIGHT VIEW CINEMA</div>
+                    <h1 class="svc-hero-title svc-movie-title"
+                        data-title-vi="<c:out value='${movie.title}'/>"
+                        data-title-en="<c:out value='${movie.enTitle}'/>">
+                        <c:out value="${movie.title}"/>
+                    </h1>
+                    <div class="svc-hero-sub"><c:out value="${movie.englishTitle}"/></div>
+                    <div class="svc-hero-badges">
+                        <span class="svc-badge svc-badge-gold"><c:out value="${movie.ageRating}"/></span>
+                        <span class="svc-badge"><c:out value="${movie.formats}"/></span>
+                        <span class="svc-badge">
+                            <c:out value="${movie.duration}"/> <span data-i18n="home.minutes">phút</span>
+                        </span>
+                        <span class="svc-badge svc-movie-genre"
+                              data-genre-vi="<c:out value='${movie.genre}'/>"
+                              data-genre-en="<c:out value='${movie.enGenre}'/>">
+                            <c:out value="${movie.genre}"/>
+                        </span>
+                    </div>
+                    <p class="svc-hero-desc svc-movie-desc"
+                       data-desc-vi="<c:out value='${movie.description}'/>"
+                       data-desc-en="<c:out value='${movie.enDescription}'/>">
+                        <c:out value="${movie.description}"/>
+                    </p>
+                    <div class="svc-hero-ctas">
+                        <a href="javascript:void(0)" class="svc-btn-primary">
+                            <i class="ti ti-ticket"></i>
+                            <span data-i18n="home.bookNow">Mua Vé Ngay</span>
+                        </a>
+                        <a href="${pageContext.request.contextPath}/movie-detail?id=${movie.movieId}" class="svc-btn-ghost">
+                            <i class="ti ti-info-circle"></i>
+                            <span data-i18n="home.watchTrailer">Xem Chi Tiết</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </c:forEach>
+
+        <button type="button" class="svc-hero-arrow svc-hero-prev" id="svcHeroPrev" aria-label="Previous slide">
+            <i class="ti ti-chevron-left"></i>
+        </button>
+        <button type="button" class="svc-hero-arrow svc-hero-next" id="svcHeroNext" aria-label="Next slide">
+            <i class="ti ti-chevron-right"></i>
+        </button>
+
+        <div class="svc-hero-dots">
+            <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+                <button type="button" class="svc-hero-dot ${loop.first ? 'active' : ''}" aria-label="Slide ${loop.index + 1}"></button>
+            </c:forEach>
+        </div>
+    </section>
+
+    <!-- NOW SHOWING (Image 3 Marquee Header) -->
+    <section class="svc-section">
+        <div class="svc-container">
+            <div class="svc-marquee-heading">
+                <span class="svc-marquee-lines"></span>
+                <h2 class="svc-marquee-title" data-i18n="home.nowShowingTitle">PHIM ĐANG CHIẾU</h2>
+                <span class="svc-marquee-lines"></span>
+            </div>
+
+            <div class="svc-movie-grid">
+                <c:forEach var="m" items="${nowShowingMovies}">
+                    <article class="svc-movie-card">
+                        <div class="svc-poster-wrap">
+                            <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
+                            <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                            <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
+                            <div class="svc-poster-overlay">
+                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-detail-hover-btn">
+                                    <i class="ti ti-eye"></i>
+                                    <span data-i18n="home.viewDetail">Xem Chi Tiết</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="svc-movie-body">
+                            <h3 class="svc-movie-title"
+                                data-title-vi="<c:out value='${m.title}'/>"
+                                data-title-en="<c:out value='${m.enTitle}'/>">
+                                <c:out value="${m.title}"/>
+                            </h3>
+                            <p class="svc-movie-genre"
+                               data-genre-vi="<c:out value='${m.genre}'/>"
+                               data-genre-en="<c:out value='${m.enGenre}'/>">
+                                <c:out value="${m.genre}"/>
+                            </p>
+                            <div class="svc-movie-meta">
+                                <span><i class="ti ti-clock"></i> <c:out value="${m.duration}"/> <span data-i18n="home.minutes">phút</span></span>
+                                <span><c:out value="${m.releaseDate}"/></span>
+                            </div>
+                        </div>
+                    </article>
+                </c:forEach>
+            </div>
+        </div>
+    </section>
+
+    <!-- COMING SOON -->
+    <section class="svc-section" style="padding-top: 12px;">
+        <div class="svc-container">
+            <div class="svc-marquee-heading">
+                <span class="svc-marquee-lines"></span>
+                <h2 class="svc-marquee-title" data-i18n="home.comingSoonTitle">PHIM SẮP CHIẾU</h2>
+                <span class="svc-marquee-lines"></span>
+            </div>
+
+            <div class="svc-movie-grid">
+                <c:forEach var="m" items="${comingSoonMovies}">
+                    <article class="svc-movie-card">
+                        <div class="svc-poster-wrap">
+                            <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
+                            <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                            <span class="svc-format-pill" data-i18n="home.comingSoonBadge">Sắp Chiếu</span>
+                            <div class="svc-poster-overlay">
+                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-detail-hover-btn">
+                                    <i class="ti ti-eye"></i>
+                                    <span data-i18n="home.viewDetail">Xem Chi Tiết</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="svc-movie-body">
+                            <h3 class="svc-movie-title"
+                                data-title-vi="<c:out value='${m.title}'/>"
+                                data-title-en="<c:out value='${m.enTitle}'/>">
+                                <c:out value="${m.title}"/>
+                            </h3>
+                            <p class="svc-movie-genre"
+                               data-genre-vi="<c:out value='${m.genre}'/>"
+                               data-genre-en="<c:out value='${m.enGenre}'/>">
+                                <c:out value="${m.genre}"/>
+                            </p>
+                            <div class="svc-movie-meta">
+                                <span data-i18n="home.releaseLabel">Khởi chiếu:</span>
+                                <strong style="color: var(--svc-gold);"><c:out value="${m.releaseDate}"/></strong>
+                            </div>
+                        </div>
+                    </article>
+                </c:forEach>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script src="${pageContext.request.contextPath}/assets/js/home.js"></script>
+<jsp:include page="/WEB-INF/views/common/footer.jsp"/>

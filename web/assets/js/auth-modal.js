@@ -1,0 +1,224 @@
+(function () {
+    'use strict';
+
+    const ctx = () => (typeof window.SVC_CONTEXT_PATH === 'string' ? window.SVC_CONTEXT_PATH : '');
+
+    function getModal() {
+        return document.getElementById('svcAuthModal');
+    }
+
+    function showAlert(id, message, type) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!message) {
+            el.className = 'svc-auth-alert';
+            el.textContent = '';
+            return;
+        }
+        el.className = 'svc-auth-alert ' + type;
+        el.textContent = message;
+    }
+
+    function switchPane(paneName) {
+        document.querySelectorAll('.svc-auth-pane').forEach(p => {
+            p.style.display = p.getAttribute('data-pane') === paneName ? 'block' : 'none';
+        });
+        ['svcLoginAlert', 'svcRegisterAlert', 'svcForgotAlert', 'svcForgotAlert2'].forEach(id => showAlert(id, '', ''));
+    }
+
+    function openAuthModal(paneName) {
+        const modal = getModal();
+        if (!modal) return;
+        switchPane(paneName || 'login');
+        modal.classList.add('open');
+    }
+
+    function closeAuthModal() {
+        const modal = getModal();
+        if (modal) modal.classList.remove('open');
+    }
+
+    async function postForm(url, formData) {
+        const body = new URLSearchParams(formData);
+        const res = await fetch(ctx() + url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: body.toString()
+        });
+        return res.json();
+    }
+
+    function setupDemoButtons() {
+        document.querySelectorAll('.svc-demo-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const user = btn.getAttribute('data-demo-user');
+                const pass = btn.getAttribute('data-demo-pass');
+                const idInput = document.getElementById('svcLoginIdentifier');
+                const pwInput = document.getElementById('svcLoginPassword');
+                if (idInput) idInput.value = user || '';
+                if (pwInput) pwInput.value = pass || '';
+            });
+        });
+    }
+
+    function setupForms() {
+        const loginForm = document.getElementById('svcLoginForm');
+        if (loginForm) {
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const data = await postForm('/auth/login', new FormData(loginForm));
+                    if (data.success) {
+                        showAlert('svcLoginAlert', data.message, 'success');
+                        setTimeout(() => window.location.reload(), 450);
+                    } else {
+                        showAlert('svcLoginAlert', data.message, 'error');
+                    }
+                } catch (err) {
+                    showAlert('svcLoginAlert', 'Lỗi kết nối máy chủ.', 'error');
+                }
+            });
+        }
+
+        const regForm = document.getElementById('svcRegisterForm');
+        if (regForm) {
+            regForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const data = await postForm('/auth/register', new FormData(regForm));
+                    if (data.success) {
+                        switchPane('login');
+                        showAlert('svcLoginAlert', data.message, 'success');
+                        regForm.reset();
+                    } else {
+                        showAlert('svcRegisterAlert', data.message, 'error');
+                    }
+                } catch (err) {
+                    showAlert('svcRegisterAlert', 'Lỗi kết nối máy chủ.', 'error');
+                }
+            });
+        }
+
+        const forgotStep1 = document.getElementById('svcForgotStep1Form');
+        if (forgotStep1) {
+            forgotStep1.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const data = await postForm('/auth/forgot-password', new FormData(forgotStep1));
+                    if (data.success && data.step === 2) {
+                        document.getElementById('svcForgotEmailDisplay').textContent = data.email;
+                        document.getElementById('svcOtpCodeDisplay').textContent = data.otp;
+                        switchPane('forgot-2');
+                    } else {
+                        showAlert('svcForgotAlert', data.message, 'error');
+                    }
+                } catch (err) {
+                    showAlert('svcForgotAlert', 'Lỗi kết nối máy chủ.', 'error');
+                }
+            });
+        }
+
+        const forgotStep2 = document.getElementById('svcForgotStep2Form');
+        if (forgotStep2) {
+            forgotStep2.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const data = await postForm('/auth/forgot-password', new FormData(forgotStep2));
+                    if (data.success) {
+                        switchPane('login');
+                        showAlert('svcLoginAlert', data.message, 'success');
+                        forgotStep2.reset();
+                    } else {
+                        showAlert('svcForgotAlert2', data.message, 'error');
+                    }
+                } catch (err) {
+                    showAlert('svcForgotAlert2', 'Lỗi kết nối máy chủ.', 'error');
+                }
+            });
+        }
+
+        const changeEmailBtn = document.getElementById('svcChangeEmailBtn');
+        if (changeEmailBtn) {
+            changeEmailBtn.addEventListener('click', async () => {
+                const fd = new FormData();
+                fd.append('step', 'reset');
+                await postForm('/auth/forgot-password', fd);
+                switchPane('forgot-1');
+            });
+        }
+    }
+
+    function setupUserDropdown() {
+        const trigger = document.getElementById('svcUserMenuTrigger');
+        const menu = document.getElementById('svcUserMenu');
+        if (trigger && menu) {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                menu.classList.toggle('open');
+            });
+            document.addEventListener('click', (e) => {
+                if (!menu.contains(e.target)) {
+                    menu.classList.remove('open');
+                }
+            });
+        }
+
+        const logoutBtn = document.getElementById('svcLogoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+                await fetch(ctx() + '/auth/logout', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                window.location.reload();
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-open-auth]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openAuthModal(btn.getAttribute('data-open-auth') || 'login');
+            });
+        });
+
+        document.querySelectorAll('[data-switch-pane]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                switchPane(btn.getAttribute('data-switch-pane'));
+            });
+        });
+
+        const closeBtn = document.getElementById('svcAuthCloseBtn');
+        if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
+
+        const modal = getModal();
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeAuthModal();
+            });
+        }
+
+        setupDemoButtons();
+        setupForms();
+        setupUserDropdown();
+    });
+})();
+
+window.addEventListener('pageshow', function () {
+    if (document.activeElement && document.activeElement.classList.contains('svc-detail-hover-btn')) {
+        document.activeElement.blur();
+    }
+    document.body.classList.add('svc-suppress-card-hover');
+    setTimeout(function () {
+        const enableHover = function () {
+            document.body.classList.remove('svc-suppress-card-hover');
+        };
+        window.addEventListener('mousemove', enableHover, { once: true });
+        window.addEventListener('touchstart', enableHover, { once: true });
+    }, 100);
+});
