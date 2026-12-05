@@ -8,9 +8,9 @@
             <h1 class="svc-cinema-panel-title" data-i18n="theaters.panelTitle">SVC CINEMAS</h1>
 
             <div class="svc-city-grid">
-                <button type="button" class="svc-city-btn active" data-city="Ha Noi">Hà Nội</button>
-                <button type="button" class="svc-city-btn" data-city="Ho Chi Minh">Hồ Chí Minh</button>
-                <button type="button" class="svc-city-btn" data-city="Hai Phong">Hải Phòng</button>
+                <button type="button" class="svc-city-btn active" data-city="Ha Noi" data-i18n="theaters.cityHanoi">Hà Nội</button>
+                <button type="button" class="svc-city-btn" data-city="Ho Chi Minh" data-i18n="theaters.cityHcm">Hồ Chí Minh</button>
+                <button type="button" class="svc-city-btn" data-city="Hai Phong" data-i18n="theaters.cityHaiphong">Hải Phòng</button>
             </div>
 
             <div class="svc-branch-list" id="svcBranchList"></div>
@@ -99,5 +99,5 @@
     </div>
 </div>
 
-<script src="${pageContext.request.contextPath}/assets/js/theaters.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/theaters.js?v=10"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

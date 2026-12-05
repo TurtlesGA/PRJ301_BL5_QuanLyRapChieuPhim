@@ -78,12 +78,6 @@
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
                             <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
-                            <div class="svc-poster-overlay">
-                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-detail-hover-btn">
-                                    <i class="ti ti-eye"></i>
-                                    <span data-i18n="home.viewDetail">Xem Chi Tiết</span>
-                                </a>
-                            </div>
                         </div>
                         <div class="svc-movie-body">
                             <h3 class="svc-movie-title"
@@ -99,6 +93,10 @@
                             <div class="svc-movie-meta">
                                 <span><i class="ti ti-clock"></i> <c:out value="${m.duration}"/> <span data-i18n="home.minutes">phút</span></span>
                                 <span><c:out value="${m.releaseDate}"/></span>
+                            </div>
+                            <div class="svc-card-actions svc-card-actions--two">
+                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
+                                <a href="javascript:void(0)" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
                             </div>
                         </div>
                     </article>
@@ -123,12 +121,6 @@
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
                             <span class="svc-format-pill" data-i18n="home.comingSoonBadge">Sắp Chiếu</span>
-                            <div class="svc-poster-overlay">
-                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-detail-hover-btn">
-                                    <i class="ti ti-eye"></i>
-                                    <span data-i18n="home.viewDetail">Xem Chi Tiết</span>
-                                </a>
-                            </div>
                         </div>
                         <div class="svc-movie-body">
                             <h3 class="svc-movie-title"
@@ -144,6 +136,9 @@
                             <div class="svc-movie-meta">
                                 <span data-i18n="home.releaseLabel">Khởi chiếu:</span>
                                 <strong style="color: var(--svc-gold);"><c:out value="${m.releaseDate}"/></strong>
+                            </div>
+                            <div class="svc-card-actions">
+                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                             </div>
                         </div>
                     </article>

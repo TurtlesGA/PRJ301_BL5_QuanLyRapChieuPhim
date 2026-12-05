@@ -40,7 +40,7 @@ button, input {
 
 .svc-container {
     width: 100%;
-    max-width: 1360px;
+    max-width: 1440px;
     margin: 0 auto;
     padding: 0 24px;
 }
@@ -198,14 +198,14 @@ button, input {
     transition: color 0.2s;
 }
 
-.svc-nav-item:hover .svc-nav-trigger,
+.svc-nav-item.dropdown-open .svc-nav-trigger,
 .svc-nav-trigger:hover {
     color: var(--svc-gold);
 }
 
 .svc-dropdown-box {
     position: absolute;
-    top: calc(100% + 4px);
+    top: 100%;
     left: 0;
     min-width: 210px;
     background: var(--svc-dropdown);
@@ -215,16 +215,33 @@ button, input {
     padding: 6px 0;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-10px);
-    transition: opacity 0.2s ease, transform 0.22s ease, visibility 0.2s;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
     z-index: 950;
 }
 
-.svc-nav-item:hover .svc-dropdown-box,
-.svc-nav-item:focus-within .svc-dropdown-box {
+.svc-dropdown-box::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -10px;
+    height: 10px;
+}
+
+.svc-nav-item.dropdown-open .svc-dropdown-box {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transform: translateY(0);
+}
+
+body.svc-suppress-card-hover .svc-dropdown-box {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: none !important;
 }
 
 .svc-dropdown-link {
@@ -293,7 +310,9 @@ button, input {
     transition: background 0.15s, color 0.15s;
 }
 
-.svc-lang-btn.active {
+.svc-lang-btn.active,
+html[data-svc-lang="vi"] .svc-lang-btn[data-lang="vi"],
+html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     background: var(--svc-gold);
     color: #0b0d13;
 }
@@ -622,7 +641,7 @@ button, input {
 .svc-movie-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 22px;
+    gap: 18px;
 }
 
 @media (max-width: 1200px) {
@@ -694,7 +713,7 @@ button, input {
 }
 
 .svc-movie-body {
-    padding: 14px;
+    padding: 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -1899,4 +1918,316 @@ body.svc-suppress-card-hover .svc-poster-overlay {
 
 .svc-lightbox-stage.zoomed img {
     transform: scale(2);
+}
+
+
+/* ==================== SHARP TEXT-ONLY MOVIE CARD BOX BUTTONS ==================== */
+.svc-card-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.svc-card-actions--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.svc-card-box-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 36px;
+    padding: 0 6px;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-radius: 0;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: transparent;
+    color: #f4f6fa;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.svc-card-box-btn:hover {
+    border-color: var(--svc-gold);
+    background: rgba(245, 183, 49, 0.12);
+    color: var(--svc-gold);
+}
+
+.svc-card-box-btn--primary {
+    border-color: var(--svc-gold);
+    background: var(--svc-gold);
+    color: #0b0d13;
+}
+
+.svc-card-box-btn--primary:hover {
+    background: var(--svc-gold-hover);
+    border-color: var(--svc-gold-hover);
+    color: #0b0d13;
+}
+
+/* ==================== MEMBER DROPDOWN LINKS ==================== */
+.svc-user-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #e5e7eb;
+    margin-bottom: 4px;
+    transition: background 0.15s, color 0.15s;
+}
+
+.svc-user-nav-link:hover {
+    background: rgba(245, 183, 49, 0.14);
+    color: var(--svc-gold);
+}
+
+/* ==================== ACCOUNT PORTAL (SHARP-EDGE) ==================== */
+.svc-account-role-tag {
+    margin-top: 4px;
+    font-family: var(--svc-font);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #9ca3af;
+}
+
+.svc-account-form {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.svc-acc-row {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 640px) {
+    .svc-acc-row {
+        grid-template-columns: 1fr 40px;
+        gap: 6px 12px;
+    }
+    .svc-acc-label {
+        grid-column: 1 / -1;
+    }
+}
+
+.svc-acc-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--svc-muted);
+}
+
+.svc-acc-static,
+.svc-acc-display {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #f4f6fa;
+}
+
+.svc-role-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 0;
+    border: 1px solid var(--svc-gold);
+    background: rgba(245, 183, 49, 0.12);
+    color: var(--svc-gold);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.svc-acc-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 0;
+    border: 1px solid var(--svc-gold);
+    background: #0b0d13;
+    color: #fff;
+    font-size: 0.92rem;
+}
+
+.svc-acc-input:focus {
+    outline: none;
+    border-color: var(--svc-gold-hover);
+}
+
+.svc-icon-edit-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #0b0d13;
+    color: #cbd5e1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.svc-icon-edit-btn:hover {
+    border-color: var(--svc-gold);
+    color: var(--svc-gold);
+    background: rgba(245, 183, 49, 0.1);
+}
+
+.svc-acc-footer-bar {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.svc-acc-submit-btn {
+    padding: 10px 22px;
+    border-radius: 0;
+    border: 1px solid var(--svc-gold);
+    background: var(--svc-gold);
+    color: #0b0d13;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.svc-acc-submit-btn:hover {
+    background: var(--svc-gold-hover);
+}
+
+.svc-acc-cancel-btn {
+    padding: 10px 20px;
+    border-radius: 0;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: transparent;
+    color: #e5e7eb;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+}
+
+.svc-acc-cancel-btn:hover {
+    border-color: var(--svc-gold);
+    color: var(--svc-gold);
+}
+
+/* Password Sub-View Modal */
+.svc-pwd-dialog {
+    width: min(460px, 100%);
+    background: #141824;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    padding: 30px 32px;
+    position: relative;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.8);
+}
+
+.svc-pwd-dialog .svc-field input {
+    border-radius: 0;
+}
+
+.svc-pwd-dual-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.svc-pwd-back-links {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 0.82rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Transaction History */
+.svc-tx-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.svc-tx-filter-btn {
+    padding: 8px 16px;
+    border-radius: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #0b0d13;
+    color: #cbd5e1;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.svc-tx-filter-btn.active,
+.svc-tx-filter-btn:hover {
+    border-color: var(--svc-gold);
+    background: rgba(245, 183, 49, 0.12);
+    color: var(--svc-gold);
+}
+
+.svc-tx-empty {
+    padding: 48px 20px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0b0d13;
+}
+
+.svc-tx-empty h3 {
+    margin-top: 10px;
+    font-size: 1.05rem;
+}
+
+.svc-tx-empty p {
+    margin-top: 6px;
+    color: var(--svc-muted);
+    font-size: 0.88rem;
+}
+
+.svc-tx-table-wrap {
+    overflow-x: auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.svc-tx-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.svc-tx-table th,
+.svc-tx-table td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.svc-tx-table th {
+    background: #0b0d13;
+    color: var(--svc-gold);
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.svc-tx-cat-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 0.74rem;
+    font-weight: 700;
 }

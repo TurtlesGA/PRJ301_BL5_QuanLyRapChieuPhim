@@ -5,8 +5,10 @@
         'Ha Noi': [
             {
                 id: 'hn-times',
-                name: 'SVC Vincom Times City',
-                address: 'Tầng B1, Vincom Mega Mall Times City, 458 Minh Khai, Hai Bà Trưng, Hà Nội',
+                nameVi: 'SVC Vincom Times City',
+                nameEn: 'SVC Vincom Times City',
+                addressVi: 'T\u1ea7ng B1, Vincom Mega Mall Times City, 458 Minh Khai, Hai B\u00e0 Tr\u01b0ng, H\u00e0 N\u1ed9i',
+                addressEn: 'B1 Floor, Vincom Mega Mall Times City, 458 Minh Khai, Hai Ba Trung, Hanoi',
                 fax: '+84 24 3974 9999',
                 hotline: '1900 6017',
                 mapQuery: 'Vincom Mega Mall Times City Hanoi',
@@ -18,8 +20,10 @@
             },
             {
                 id: 'hn-royal',
-                name: 'SVC Vincom Royal City',
-                address: 'Tầng B2, Vincom Mega Mall Royal City, 72A Nguyễn Trãi, Thanh Xuân, Hà Nội',
+                nameVi: 'SVC Vincom Royal City',
+                nameEn: 'SVC Vincom Royal City',
+                addressVi: 'T\u1ea7ng B2, Vincom Mega Mall Royal City, 72A Nguy\u1ec5n Tr\u00e3i, Thanh Xu\u00e2n, H\u00e0 N\u1ed9i',
+                addressEn: 'B2 Floor, Vincom Mega Mall Royal City, 72A Nguyen Trai, Thanh Xuan, Hanoi',
                 fax: '+84 24 6664 2222',
                 hotline: '1900 6017',
                 mapQuery: 'Vincom Mega Mall Royal City Hanoi',
@@ -30,8 +34,10 @@
             },
             {
                 id: 'hn-aeon',
-                name: 'SVC Aeon Mall Long Biên',
-                address: 'Tầng 4, TTTM Aeon Mall Long Biên, 27 Cổ Linh, Long Biên, Hà Nội',
+                nameVi: 'SVC Aeon Mall Long Bi\u00ean',
+                nameEn: 'SVC Aeon Mall Long Bien',
+                addressVi: 'T\u1ea7ng 4, TTTM Aeon Mall Long Bi\u00ean, 27 C\u1ed5 Linh, Long Bi\u00ean, H\u00e0 N\u1ed9i',
+                addressEn: '4th Floor, Aeon Mall Long Bien, 27 Co Linh, Long Bien, Hanoi',
                 fax: '+84 24 3674 8888',
                 hotline: '1900 6017',
                 mapQuery: 'Aeon Mall Long Bien Hanoi',
@@ -44,8 +50,10 @@
         'Ho Chi Minh': [
             {
                 id: 'hcm-landmark',
-                name: 'SVC Vincom Landmark 81',
-                address: 'Tầng B1, Vincom Center Landmark 81, 772 Điện Biên Phủ, Bình Thạnh, TP. HCM',
+                nameVi: 'SVC Vincom Landmark 81',
+                nameEn: 'SVC Vincom Landmark 81',
+                addressVi: 'T\u1ea7ng B1, Vincom Center Landmark 81, 772 \u0110i\u1ec7n Bi\u00ean Ph\u1ee7, B\u00ecnh Th\u1ea1nh, TP. HCM',
+                addressEn: 'B1 Floor, Vincom Center Landmark 81, 772 Dien Bien Phu, Binh Thanh, Ho Chi Minh City',
                 fax: '+84 28 3899 5555',
                 hotline: '1900 6017',
                 mapQuery: 'Landmark 81 Ho Chi Minh City',
@@ -56,8 +64,10 @@
             },
             {
                 id: 'hcm-crescent',
-                name: 'SVC Crescent Mall',
-                address: 'Tầng 5, Crescent Mall, 101 Tôn Dật Tiên, Quận 7, TP. HCM',
+                nameVi: 'SVC Crescent Mall',
+                nameEn: 'SVC Crescent Mall',
+                addressVi: 'T\u1ea7ng 5, Crescent Mall, 101 T\u00f4n D\u1eadt Ti\u00ean, Qu\u1eadn 7, TP. HCM',
+                addressEn: '5th Floor, Crescent Mall, 101 Ton Dat Tien, District 7, Ho Chi Minh City',
                 fax: '+84 28 5413 7777',
                 hotline: '1900 6017',
                 mapQuery: 'Crescent Mall District 7 Ho Chi Minh',
@@ -68,8 +78,10 @@
             },
             {
                 id: 'hcm-giga',
-                name: 'SVC Giga Mall Thủ Đức',
-                address: 'Tầng 6, TTTM Giga Mall, 240-242 Phạm Văn Đồng, TP. Thủ Đức, TP. HCM',
+                nameVi: 'SVC Giga Mall Th\u1ee7 \u0110\u1ee9c',
+                nameEn: 'SVC Giga Mall Thu Duc',
+                addressVi: 'T\u1ea7ng 6, TTTM Giga Mall, 240-242 Ph\u1ea1m V\u0103n \u0110\u1ed3ng, TP. Th\u1ee7 \u0110\u1ee9c, TP. HCM',
+                addressEn: '6th Floor, Giga Mall, 240-242 Pham Van Dong, Thu Duc City, Ho Chi Minh City',
                 fax: '+84 28 3726 3333',
                 hotline: '1900 6017',
                 mapQuery: 'Giga Mall Pham Van Dong Thu Duc',
@@ -82,8 +94,10 @@
         'Hai Phong': [
             {
                 id: 'hp-imperia',
-                name: 'SVC Vincom Imperia Hải Phòng',
-                address: 'Tầng 4, Vincom Plaza Imperia, Số 1 Bạch Đằng, Hồng Bàng, Hải Phòng',
+                nameVi: 'SVC Vincom Imperia H\u1ea3i Ph\u00f2ng',
+                nameEn: 'SVC Vincom Imperia Hai Phong',
+                addressVi: 'T\u1ea7ng 4, Vincom Plaza Imperia, S\u1ed1 1 B\u1ea1ch \u0110\u1eb1ng, H\u1ed3ng B\u00e0ng, H\u1ea3i Ph\u00f2ng',
+                addressEn: '4th Floor, Vincom Plaza Imperia, 1 Bach Dang, Hong Bang, Hai Phong',
                 fax: '+84 225 388 4444',
                 hotline: '1900 6017',
                 mapQuery: 'Vincom Plaza Imperia Hai Phong',
@@ -94,8 +108,10 @@
             },
             {
                 id: 'hp-aeon',
-                name: 'SVC Aeon Mall Lê Chân',
-                address: 'Tầng 3, TTTM Aeon Mall Hải Phòng Lê Chân, Số 10 Võ Nguyên Giáp, Lê Chân, Hải Phòng',
+                nameVi: 'SVC Aeon Mall L\u00ea Ch\u00e2n',
+                nameEn: 'SVC Aeon Mall Le Chan',
+                addressVi: 'T\u1ea7ng 3, TTTM Aeon Mall H\u1ea3i Ph\u00f2ng L\u00ea Ch\u00e2n, S\u1ed1 10 V\u00f5 Nguy\u00ean Gi\u00e1p, L\u00ea Ch\u00e2n, H\u1ea3i Ph\u00f2ng',
+                addressEn: '3rd Floor, Aeon Mall Hai Phong Le Chan, 10 Vo Nguyen Giap, Le Chan, Hai Phong',
                 fax: '+84 225 399 6666',
                 hotline: '1900 6017',
                 mapQuery: 'Aeon Mall Hai Phong Le Chan',
@@ -112,6 +128,21 @@
     let slideIndex = 0;
     let slideTimer = null;
 
+    function isEnglish() {
+        if (window.SVCI18n && typeof window.SVCI18n.getLang === 'function') {
+            return window.SVCI18n.getLang() === 'en';
+        }
+        return document.documentElement.getAttribute('data-svc-lang') === 'en';
+    }
+
+    function getTheaterName(theater) {
+        return isEnglish() ? theater.nameEn : theater.nameVi;
+    }
+
+    function getTheaterAddress(theater) {
+        return isEnglish() ? theater.addressEn : theater.addressVi;
+    }
+
     function renderBranches(city) {
         const container = document.getElementById('svcBranchList');
         if (!container) return;
@@ -122,7 +153,7 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'svc-branch-btn' + (theater.id === currentTheater.id ? ' active' : '');
-            btn.textContent = theater.name;
+            btn.textContent = getTheaterName(theater);
             btn.addEventListener('click', () => selectTheater(theater, btn));
             container.appendChild(btn);
 
@@ -146,11 +177,15 @@
         }, 380);
     }
 
-    function updateShowcase(theater) {
-        document.getElementById('svcTheaterName').textContent = theater.name;
-        document.getElementById('svcTheaterAddress').textContent = theater.address;
+    function updateTheaterTextOnly(theater) {
+        document.getElementById('svcTheaterName').textContent = getTheaterName(theater);
+        document.getElementById('svcTheaterAddress').textContent = getTheaterAddress(theater);
         document.getElementById('svcTheaterFax').textContent = theater.fax;
         document.getElementById('svcTheaterHotline').textContent = theater.hotline;
+    }
+
+    function updateShowcase(theater) {
+        updateTheaterTextOnly(theater);
 
         const slidesWrap = document.getElementById('svcTheaterSlides');
         slidesWrap.innerHTML = '';
@@ -201,14 +236,13 @@
             startSlider();
         });
 
-        // Map modal (stays inside the same theater page)
         const mapModal = document.getElementById('svcMapModal');
         const mapFrame = document.getElementById('svcMapFrame');
         const mapExternal = document.getElementById('svcMapExternalLink');
 
         document.getElementById('svcViewMapBtn').addEventListener('click', () => {
             const q = encodeURIComponent(currentTheater.mapQuery);
-            document.getElementById('svcMapModalTitle').textContent = currentTheater.name;
+            document.getElementById('svcMapModalTitle').textContent = getTheaterName(currentTheater);
             mapFrame.src = 'https://maps.google.com/maps?q=' + q + '&t=&z=15&ie=UTF8&iwloc=&output=embed';
             mapExternal.href = 'https://www.google.com/maps/search/?api=1&query=' + q;
             mapModal.classList.add('open');
@@ -225,10 +259,9 @@
             }
         });
 
-        // Contact modal
         const contactModal = document.getElementById('svcContactModal');
         document.getElementById('svcContactBtn').addEventListener('click', () => {
-            document.getElementById('svcContactBranch').textContent = currentTheater.name;
+            document.getElementById('svcContactBranch').textContent = getTheaterName(currentTheater);
             document.getElementById('svcContactHotline').textContent = currentTheater.hotline;
             contactModal.classList.add('open');
         });
@@ -237,6 +270,11 @@
         });
         contactModal.addEventListener('click', (e) => {
             if (e.target === contactModal) contactModal.classList.remove('open');
+        });
+
+        window.addEventListener('svc:langChanged', () => {
+            renderBranches(currentCity);
+            updateTheaterTextOnly(currentTheater);
         });
 
         renderBranches(currentCity);

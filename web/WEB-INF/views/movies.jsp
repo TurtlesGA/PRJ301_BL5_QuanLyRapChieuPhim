@@ -45,12 +45,6 @@
                                 <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                                 <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
                                 <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
-                                <div class="svc-poster-overlay">
-                                    <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-detail-hover-btn">
-                                        <i class="ti ti-eye"></i>
-                                        <span data-i18n="home.viewDetail">Xem Chi Tiết</span>
-                                    </a>
-                                </div>
                             </div>
                             <div class="svc-movie-body">
                                 <h3 class="svc-movie-title"
@@ -67,6 +61,19 @@
                                     <span><i class="ti ti-clock"></i> <c:out value="${m.duration}"/> <span data-i18n="home.minutes">phút</span></span>
                                     <span style="color: var(--svc-gold);"><c:out value="${m.releaseDate}"/></span>
                                 </div>
+                                <c:choose>
+                                    <c:when test="${m.status == 'NOW_SHOWING'}">
+                                        <div class="svc-card-actions svc-card-actions--two">
+                                            <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
+                                            <a href="javascript:void(0)" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
+                                        </div>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <div class="svc-card-actions">
+                                            <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
+                                        </div>
+                                    </c:otherwise>
+                                </c:choose>
                             </div>
                         </article>
                     </c:forEach>

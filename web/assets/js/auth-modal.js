@@ -73,12 +73,14 @@
                     const data = await postForm('/auth/login', new FormData(loginForm));
                     if (data.success) {
                         showAlert('svcLoginAlert', data.message, 'success');
-                        setTimeout(() => window.location.reload(), 450);
+                        const nextUrl = new URL(window.location.href);
+                        nextUrl.searchParams.delete('openLogin');
+                        setTimeout(() => { window.location.href = nextUrl.toString(); }, 450);
                     } else {
                         showAlert('svcLoginAlert', data.message, 'error');
                     }
                 } catch (err) {
-                    showAlert('svcLoginAlert', 'Lỗi kết nối máy chủ.', 'error');
+                    showAlert('svcLoginAlert', 'L\u1ed7i k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7.', 'error');
                 }
             });
         }
@@ -97,7 +99,7 @@
                         showAlert('svcRegisterAlert', data.message, 'error');
                     }
                 } catch (err) {
-                    showAlert('svcRegisterAlert', 'Lỗi kết nối máy chủ.', 'error');
+                    showAlert('svcRegisterAlert', 'L\u1ed7i k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7.', 'error');
                 }
             });
         }
@@ -116,7 +118,7 @@
                         showAlert('svcForgotAlert', data.message, 'error');
                     }
                 } catch (err) {
-                    showAlert('svcForgotAlert', 'Lỗi kết nối máy chủ.', 'error');
+                    showAlert('svcForgotAlert', 'L\u1ed7i k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7.', 'error');
                 }
             });
         }
@@ -135,7 +137,7 @@
                         showAlert('svcForgotAlert2', data.message, 'error');
                     }
                 } catch (err) {
-                    showAlert('svcForgotAlert2', 'Lỗi kết nối máy chủ.', 'error');
+                    showAlert('svcForgotAlert2', 'L\u1ed7i k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7.', 'error');
                 }
             });
         }
@@ -206,19 +208,82 @@
         setupDemoButtons();
         setupForms();
         setupUserDropdown();
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('openLogin') === '1') {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('openLogin');
+            window.history.replaceState({}, '', cleanUrl.toString());
+            if (!document.getElementById('svcUserMenu')) {
+                openAuthModal('login');
+            }
+        }
     });
 })();
 
-window.addEventListener('pageshow', function () {
-    if (document.activeElement && document.activeElement.classList.contains('svc-detail-hover-btn')) {
+function closeAllHeaderDropdowns() {
+    document.querySelectorAll('.svc-nav-item.dropdown-open').forEach(function (item) {
+        item.classList.remove('dropdown-open');
+    });
+    if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
     }
     document.body.classList.add('svc-suppress-card-hover');
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.svc-nav-item').forEach(function (item) {
+        let closeTimer = null;
+        item.addEventListener('mouseenter', function () {
+            if (closeTimer) {
+                clearTimeout(closeTimer);
+                closeTimer = null;
+            }
+            if (document.body.classList.contains('svc-suppress-card-hover')) return;
+            closeAllHeaderDropdownsNoSuppress();
+            item.classList.add('dropdown-open');
+        });
+        item.addEventListener('mouseleave', function () {
+            closeTimer = setTimeout(function () {
+                item.classList.remove('dropdown-open');
+            }, 160);
+        });
+    });
+});
+
+function closeAllHeaderDropdownsNoSuppress() {
+    document.querySelectorAll('.svc-nav-item.dropdown-open').forEach(function (item) {
+        item.classList.remove('dropdown-open');
+    });
+}
+
+document.addEventListener('click', function (e) {
+    const link = e.target.closest('.svc-dropdown-link, .svc-nav-trigger');
+    if (!link) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        closeAllHeaderDropdowns();
+        return;
+    }
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('javascript:')) return;
+
+    e.preventDefault();
+    closeAllHeaderDropdowns();
+    requestAnimationFrame(function () {
+        window.location.href = link.href;
+    });
+});
+
+window.addEventListener('pagehide', closeAllHeaderDropdowns);
+
+window.addEventListener('pageshow', function () {
+    closeAllHeaderDropdowns();
+    const enableHover = function () {
+        document.body.classList.remove('svc-suppress-card-hover');
+    };
     setTimeout(function () {
-        const enableHover = function () {
-            document.body.classList.remove('svc-suppress-card-hover');
-        };
         window.addEventListener('mousemove', enableHover, { once: true });
         window.addEventListener('touchstart', enableHover, { once: true });
-    }, 100);
+    }, 80);
+    setTimeout(enableHover, 250);
 });

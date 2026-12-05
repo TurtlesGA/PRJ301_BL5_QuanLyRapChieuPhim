@@ -88,4 +88,46 @@ public class User {
     public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
     }
+
+    public String getMaskedEmail() {
+        if (email == null || email.trim().isEmpty()) {
+            return "";
+        }
+        String trimmed = email.trim();
+        int atIdx = trimmed.indexOf('@');
+        if (atIdx <= 0) {
+            return trimmed;
+        }
+        String local = trimmed.substring(0, atIdx);
+        String domain = trimmed.substring(atIdx);
+        if (local.length() == 1) {
+            return local + "*" + domain;
+        }
+        if (local.length() == 2) {
+            return local.charAt(0) + "*" + local.charAt(1) + domain;
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(local.charAt(0));
+        for (int i = 1; i < local.length() - 1; i++) {
+            sb.append('*');
+        }
+        sb.append(local.charAt(local.length() - 1));
+        sb.append(domain);
+        return sb.toString();
+    }
+
+    public String getMaskedPhone() {
+        if (phone == null || phone.trim().isEmpty()) {
+            return "";
+        }
+        String trimmed = phone.trim();
+        if (trimmed.length() <= 2) {
+            return trimmed;
+        }
+        StringBuilder sb = new StringBuilder(trimmed.substring(0, 2));
+        for (int i = 2; i < trimmed.length(); i++) {
+            sb.append('*');
+        }
+        return sb.toString();
+    }
 }

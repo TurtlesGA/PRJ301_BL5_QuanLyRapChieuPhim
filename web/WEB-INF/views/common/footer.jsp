@@ -62,7 +62,7 @@
 
 <jsp:include page="/WEB-INF/views/common/auth-modal.jsp"/>
 
-<script src="${pageContext.request.contextPath}/assets/js/i18n.js?v=2"></script>
-<script src="${pageContext.request.contextPath}/assets/js/auth-modal.js?v=2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/i18n.js?v=13"></script>
+<script src="${pageContext.request.contextPath}/assets/js/auth-modal.js?v=13"></script>
 </body>
 </html>

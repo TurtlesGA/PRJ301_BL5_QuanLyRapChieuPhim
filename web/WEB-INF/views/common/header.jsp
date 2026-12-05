@@ -11,9 +11,18 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=5">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=11">
     <script>
         window.SVC_CONTEXT_PATH = '${pageContext.request.contextPath}';
+        (function () {
+            try {
+                var lang = localStorage.getItem('svc_lang') === 'en' ? 'en' : 'vi';
+                document.documentElement.setAttribute('data-svc-lang', lang);
+                document.documentElement.setAttribute('lang', lang);
+            } catch (e) {
+                document.documentElement.setAttribute('data-svc-lang', 'vi');
+            }
+        })();
     </script>
 </head>
 <body>
@@ -36,11 +45,15 @@
 
         <nav class="svc-nav">
             <div class="svc-nav-item">
-                <a href="${pageContext.request.contextPath}/movies" class="svc-nav-trigger">
+                <a href="javascript:void(0)" class="svc-nav-trigger">
                     <span data-i18n="nav.movies">Phim</span>
                     <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
                 </a>
                 <div class="svc-dropdown-box">
+                    <a href="${pageContext.request.contextPath}/movies" class="svc-dropdown-link">
+                        <i class="ti ti-list-details"></i>
+                        <span data-i18n="nav.allMovies">Danh Sách Phim</span>
+                    </a>
                     <a href="${pageContext.request.contextPath}/movies?status=NOW_SHOWING" class="svc-dropdown-link">
                         <i class="ti ti-movie"></i>
                         <span data-i18n="nav.nowShowing">Phim Đang Chiếu</span>
@@ -53,7 +66,7 @@
             </div>
 
             <div class="svc-nav-item">
-                <a href="${pageContext.request.contextPath}/theaters" class="svc-nav-trigger">
+                <a href="javascript:void(0)" class="svc-nav-trigger">
                     <span data-i18n="nav.theaters">Rạp SVC</span>
                     <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
                 </a>
@@ -66,11 +79,15 @@
             </div>
 
             <div class="svc-nav-item">
-                <a href="${pageContext.request.contextPath}/info?page=theater-rules" class="svc-nav-trigger">
+                <a href="javascript:void(0)" class="svc-nav-trigger">
                     <span data-i18n="nav.more">Xem Thêm</span>
                     <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
                 </a>
                 <div class="svc-dropdown-box">
+                    <a href="${pageContext.request.contextPath}/info?page=about" class="svc-dropdown-link">
+                        <i class="ti ti-info-circle"></i>
+                        <span data-i18n="nav.aboutSvc">Giới Thiệu SVC</span>
+                    </a>
                     <a href="${pageContext.request.contextPath}/info?page=theater-rules" class="svc-dropdown-link">
                         <i class="ti ti-shield-check"></i>
                         <span data-i18n="nav.svcRule">SVC Rule</span>
@@ -86,7 +103,7 @@
             </a>
 
             <div class="svc-lang-toggle" role="group" aria-label="Language">
-                <button type="button" class="svc-lang-btn active" data-lang="vi">VI</button>
+                <button type="button" class="svc-lang-btn" data-lang="vi">VI</button>
                 <button type="button" class="svc-lang-btn" data-lang="en">EN</button>
             </div>
 
@@ -102,6 +119,14 @@
                                 <strong><c:out value="${sessionScope.currentUser.fullName}"/></strong>
                                 <span><c:out value="${sessionScope.currentUser.role}"/></span>
                             </div>
+                            <a href="${pageContext.request.contextPath}/account?tab=profile" class="svc-user-nav-link">
+                                <i class="ti ti-id"></i>
+                                <span data-i18n="nav.accountInfo">Thông Tin Tài Khoản</span>
+                            </a>
+                            <a href="${pageContext.request.contextPath}/account?tab=transactions" class="svc-user-nav-link">
+                                <i class="ti ti-receipt"></i>
+                                <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
+                            </a>
                             <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
                                 <i class="ti ti-logout"></i>
                                 <span data-i18n="nav.logout">Đăng xuất</span>

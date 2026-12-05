@@ -17,10 +17,12 @@ GO
 
 IF OBJECT_ID('Tickets', 'U') IS NOT NULL DROP TABLE Tickets;
 IF OBJECT_ID('Bookings', 'U') IS NOT NULL DROP TABLE Bookings;
-IF OBJECT_ID('MovieTranslations', 'U') IS NOT NULL DROP TABLE MovieTranslations;
 IF OBJECT_ID('Showtimes', 'U') IS NOT NULL DROP TABLE Showtimes;
 IF OBJECT_ID('Seats', 'U') IS NOT NULL DROP TABLE Seats;
 IF OBJECT_ID('Rooms', 'U') IS NOT NULL DROP TABLE Rooms;
+IF OBJECT_ID('MovieCast', 'U') IS NOT NULL DROP TABLE MovieCast;
+IF OBJECT_ID('MovieGallery', 'U') IS NOT NULL DROP TABLE MovieGallery;
+IF OBJECT_ID('MovieTranslations', 'U') IS NOT NULL DROP TABLE MovieTranslations;
 IF OBJECT_ID('Movies', 'U') IS NOT NULL DROP TABLE Movies;
 IF OBJECT_ID('Languages', 'U') IS NOT NULL DROP TABLE Languages;
 IF OBJECT_ID('SystemSettings', 'U') IS NOT NULL DROP TABLE SystemSettings;
@@ -70,7 +72,9 @@ CREATE TABLE Movies (
     trailer_url VARCHAR(500),
     age_rating VARCHAR(10) NOT NULL DEFAULT 'P',
     formats VARCHAR(100) NOT NULL DEFAULT '2D',
-    status VARCHAR(20) NOT NULL DEFAULT 'COMING_SOON'
+    status VARCHAR(20) NOT NULL DEFAULT 'COMING_SOON',
+    language NVARCHAR(100) NOT NULL DEFAULT N'Tiếng Việt - Phụ đề Tiếng Anh',
+    country NVARCHAR(100) NOT NULL DEFAULT N'Việt Nam'
 );
 
 CREATE TABLE MovieTranslations (
@@ -84,6 +88,21 @@ CREATE TABLE MovieTranslations (
     cast NVARCHAR(500),
     created_at DATETIME NOT NULL DEFAULT GETDATE(),
     CONSTRAINT UQ_SVC_Movie_Lang UNIQUE (movie_id, lang_code)
+);
+
+CREATE TABLE MovieGallery (
+    gallery_id INT IDENTITY(1,1) PRIMARY KEY,
+    movie_id INT NOT NULL FOREIGN KEY REFERENCES Movies(movie_id) ON DELETE CASCADE,
+    image_url VARCHAR(500) NOT NULL,
+    caption NVARCHAR(200)
+);
+
+CREATE TABLE MovieCast (
+    cast_id INT IDENTITY(1,1) PRIMARY KEY,
+    movie_id INT NOT NULL FOREIGN KEY REFERENCES Movies(movie_id) ON DELETE CASCADE,
+    actor_name NVARCHAR(100) NOT NULL,
+    role_name NVARCHAR(100),
+    avatar_url VARCHAR(500)
 );
 
 CREATE TABLE Rooms (
@@ -161,70 +180,68 @@ GO
 
 -- ================================================================
 -- SEED DATA: 10 Movies (5 NOW_SHOWING, 5 COMING_SOON)
--- Earliest COMING_SOON: 2026-11-25 (Nov 20-30)
--- Remaining COMING_SOON: Dec 22-31, 2026
 -- ================================================================
 SET IDENTITY_INSERT Movies ON;
-INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_date, end_date, director, cast, description, poster_url, backdrop_url, trailer_url, age_rating, formats, status) VALUES
+INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_date, end_date, director, cast, description, poster_url, backdrop_url, trailer_url, age_rating, formats, status, language, country) VALUES
 (1, N'Vũ Trụ Vô Tận: Điểm Kỳ Dị', N'Infinite Horizon: Singularity', N'Khoa Học Viễn Tưởng, Phiêu Lưu', 142, '2026-10-18', '2027-01-15', N'Nguyễn Quang Dũng', N'Trần Bảo Sơn, Minh Hằng, Liên Bỉnh Phát',
  N'Đoàn thám hiểm không gian SVC-09 vượt qua lỗ sâu nhân tạo để tìm hành tinh mới, nhưng lại đối mặt với bí ẩn thời gian làm đảo lộn thực tại.',
  N'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T13', 'IMAX, 4DX, 2D', 'NOW_SHOWING'),
+ N'https://www.youtube.com/watch?v=zSWdZVtXT7E', 'T13', 'IMAX, 4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
 (2, N'Mật Danh Bóng Đêm', N'Codename: Nightfall', N'Hành Động, Giật Gân', 124, '2026-10-25', '2027-01-20', N'Lê Văn Kiệt', N'Ngô Thanh Vân, Johnny Trí Nguyễn, Kiều Minh Tuấn',
  N'Một cựu đặc vụ buộc phải tái xuất giữa lòng Sài Gòn về đêm khi mạng lưới dữ liệu an ninh quốc gia bị đánh cắp trong tích tắc.',
  N'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T16', '4DX, 2D', 'NOW_SHOWING'),
+ N'https://www.youtube.com/watch?v=TcMBFSGVi1c', 'T16', '4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
 (3, N'Mùa Thu Không Quên', N'Unforgettable Autumn', N'Tâm Lý, Tình Cảm', 118, '2026-11-02', '2027-01-25', N'Phan Gia Nhật Linh', N'Kaity Nguyễn, Anh Tú Atus, Hồng Ánh',
  N'Hai nghệ sĩ trẻ tình cờ gặp lại nhau tại Hà Nội vào những ngày cuối thu, cùng mở lại những lá thư viết tay bị thất lạc suốt mười năm.',
  N'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T13', '2D', 'NOW_SHOWING'),
+ N'https://www.youtube.com/watch?v=0pdqf4P9MB8', 'T13', '2D', 'NOW_SHOWING', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
 (4, N'Vương Quốc Mây Trắng', N'Kingdom of White Clouds', N'Hoạt Hình, Gia Đình', 102, '2026-11-08', '2027-01-30', N'Takahashi Kenji', N'Lâm Vỹ Dạ, Jun Phạm, Bé Bảo Ngọc',
  N'Cô bé Mây cùng chú rồng nhỏ băng qua bảy tầng mây để tìm lại ngọn gió mùa xuân bị đánh cắp khỏi thung lũng cổ tích.',
  N'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'P', '3D, 2D', 'NOW_SHOWING'),
+ N'https://www.youtube.com/watch?v=ByXuk9QqQkk', 'P', '3D, 2D', 'NOW_SHOWING', N'Tiếng Việt - Lồng tiếng', N'Nhật Bản - Việt Nam'),
 
 (5, N'Ngôi Nhà Bên Rừng Sương', N'House by the Misty Woods', N'Kinh Dị, Bí Ẩn', 115, '2026-11-12', '2027-01-28', N'Trần Hữu Tấn', N'Quang Tuấn, Rima Thanh Vy, Hoàng Phúc',
  N'Chuyến nghỉ dưỡng tại căn biệt thự gỗ giữa rừng thông Đà Lạt biến thành cơn ác mộng khi từng thành viên nghe thấy tiếng gõ cửa lúc nửa đêm.',
  N'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T18', '4DX, 2D', 'NOW_SHOWING'),
+ N'https://www.youtube.com/watch?v=V6wWKNij_1M', 'T18', '4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
 (6, N'Huyền Thoại Rồng Băng', N'Legend of the Frost Dragon', N'Giả Tưởng, Hành Động', 132, '2026-11-25', '2027-02-28', N'Victor Vũ', N'Quốc Huy, Đinh Ngọc Diệp, Thuận Nguyễn',
  N'Khi mùa đông vĩnh cửu bao trùm phương Bắc, một hiệp sĩ trẻ phải đánh thức rồng băng cổ đại để bảo vệ vương thành khỏi bóng tối.',
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T13', 'IMAX, 3D, 2D', 'COMING_SOON'),
+ N'https://www.youtube.com/watch?v=EXeTwQWrcwY', 'T13', 'IMAX, 3D, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
 (7, N'Bản Giao Hưởng Đêm Giáng Sinh', N'Christmas Eve Symphony', N'Âm Nhạc, Gia Đình', 110, '2026-12-22', '2027-02-15', N'Charlie Nguyễn', N'Isaac, Phương Mỹ Chi, Nghệ sĩ Thành Lộc',
  N'Dàn nhạc giao hưởng nhí chạy đua với thời gian để kịp hoàn thành buổi hòa nhạc thiện nguyện đúng khoảnh khắc chuông Giáng Sinh ngân vang.',
  N'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'P', '2D', 'COMING_SOON'),
+ N'https://www.youtube.com/watch?v=u2NuUVbfzmA', 'P', '2D', 'COMING_SOON', N'Tiếng Việt - Lồng tiếng', N'Việt Nam'),
 
 (8, N'Chiến Binh Thép: Khởi Nguyên', N'Iron Vanguard: Genesis', N'Hành Động, Khoa Học Viễn Tưởng', 148, '2026-12-25', '2027-03-01', N'Marcus Vance', N'Chris Evans, Gemma Chan, Trương Thế Vinh',
  N'Thế hệ chiến binh cơ khí đầu tiên được kích hoạt nhằm ngăn chặn trí tuệ nhân tạo nổi loạn trên trạm quỹ đạo.',
  N'https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T16', 'IMAX, 4DX, 2D', 'COMING_SOON'),
+ N'https://www.youtube.com/watch?v=Way9Dexny3w', 'T16', 'IMAX, 4DX, 2D', 'COMING_SOON', N'Tiếng Anh - Phụ đề Tiếng Việt', N'Hoa Kỳ'),
 
 (9, N'Chuyến Tàu Xuyên Đêm', N'Midnight Express 2099', N'Bí Ẩn, Giật Gân', 126, '2026-12-28', '2027-03-05', N'Hàm Trần', N'Thái Hòa, Phương Anh Đào, Quốc Trường',
  N'Trên chuyến tàu siêu tốc xuyên lục địa không điểm dừng, mười hai hành khách phát hiện mỗi người đều nắm giữ một mảnh ghép của vụ án mất tích.',
  N'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'T16', '4DX, 2D', 'COMING_SOON'),
+ N'https://www.youtube.com/watch?v=YoHD9XEInc0', 'T16', '4DX, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
 (10, N'Pháo Hoa Đêm Giao Thừa', N'New Year Fireworks', N'Hài Hước, Tình Cảm', 116, '2026-12-31', '2027-03-10', N'Vũ Ngọc Đãng', N'Trấn Thành, Ninh Dương Lan Ngọc, Tuấn Trần',
  N'Ba gia đình xa lạ bị kẹt cùng nhau tại sân thượng khách sạn ven sông đúng đêm giao thừa, tạo nên chuỗi tình huống dở khóc dở cười đầy ấm áp.',
  N'https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80',
- N'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'K', '2D', 'COMING_SOON');
+ N'https://www.youtube.com/watch?v=2LqzF5WauAw', 'K', '2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam');
 SET IDENTITY_INSERT Movies OFF;
 GO
 
@@ -245,7 +262,85 @@ INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description, d
 GO
 
 -- ================================================================
--- SEED DATA: 4 Rooms (IMAX, 4DX, 2D, 3D)
+-- SEED DATA: MovieGallery (30 photos) & MovieCast (40 actors)
+-- ================================================================
+INSERT INTO MovieGallery (movie_id, image_url, caption) VALUES
+(1, 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1400&q=85', N'Cảnh tàu SVC-09 tiếp cận vành đai điểm kỳ dị'),
+(1, 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=85', N'Trạm quan sát quỹ đạo Trái Đất'),
+(1, 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1400&q=85', N'Hậu trường quay cảnh không trọng lực'),
+(2, 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=85', N'Đêm truy đuổi tại khu trung tâm'),
+(2, 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1400&q=85', N'Phân cảnh hành động dưới mưa neon'),
+(2, 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1400&q=85', N'Hậu trường chỉ đạo võ thuật'),
+(3, 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1400&q=85', N'Phố cổ Hà Nội những ngày cuối thu'),
+(3, 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1400&q=85', N'Khoảnh khắc đọc lại những lá thư cũ'),
+(3, 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=85', N'Buổi ra mắt tác phẩm đầu tay'),
+(4, 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1400&q=85', N'Hành trình vượt bảy tầng mây'),
+(4, 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1400&q=85', N'Thung lũng cổ tích mùa xuân'),
+(4, 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=85', N'Phác thảo tạo hình nhân vật'),
+(5, 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=1400&q=85', N'Căn biệt thự gỗ giữa rừng sương'),
+(5, 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1400&q=85', N'Cảnh quay đêm tại đồi thông Đà Lạt'),
+(5, 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=85', N'Bối cảnh hành lang bí ẩn'),
+(6, 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1400&q=85', N'Vương thành phương Bắc trong bão tuyết'),
+(6, 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=85', N'Cảnh triệu hồi rồng băng cổ đại'),
+(6, 'https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=85', N'Phục trang hiệp sĩ và kỹ xảo trường quay'),
+(7, 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1400&q=85', N'Buổi tập luyện trước đêm Giáng Sinh'),
+(7, 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1400&q=85', N'Sân khấu hòa nhạc thắp sáng'),
+(7, 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1400&q=85', N'Không khí lễ hội rực rỡ'),
+(8, 'https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=1400&q=85', N'Kích hoạt tổ đội chiến binh cơ khí'),
+(8, 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1400&q=85', N'Trạm quỹ đạo trong cảnh đối đầu AI'),
+(8, 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1400&q=85', N'Hiệu ứng hình ảnh IMAX'),
+(9, 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1400&q=85', N'Chuyến tàu siêu tốc xuyên đêm'),
+(9, 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1400&q=85', N'Toa hạng nhất và những manh mối'),
+(9, 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=85', N'Hậu trường dàn dựng toa tàu'),
+(10, 'https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=1400&q=85', N'Màn pháo hoa khoảnh khắc giao thừa'),
+(10, 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1400&q=85', N'Ba gia đình trên sân thượng khách sạn'),
+(10, 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1400&q=85', N'Cảnh quay tiệc cuối năm đầy tiếng cười');
+
+INSERT INTO MovieCast (movie_id, actor_name, role_name, avatar_url) VALUES
+(1, N'Trần Bảo Sơn',   N'Cơ trưởng Minh',    'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80'),
+(1, N'Minh Hằng',      N'Tiến sĩ Thiên An',  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'),
+(1, N'Liên Bỉnh Phát', N'Kỹ sư Hoàng',       'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80'),
+(1, N'Quang Sự',       N'Chỉ huy trạm',      'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'),
+(2, N'Ngô Thanh Vân',     N'Đặc vụ Linh',    'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80'),
+(2, N'Johnny Trí Nguyễn', N'Phong',          'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80'),
+(2, N'Kiều Minh Tuấn',    N'Thanh tra Hải',  'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80'),
+(2, N'Diễm My 9X',        N'Chuyên gia IT',  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'),
+(3, N'Kaity Nguyễn', N'Hà My',           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'),
+(3, N'Anh Tú Atus',  N'Nhạc sĩ Khang',   'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'),
+(3, N'Hồng Ánh',     N'Bà Lan',          'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80'),
+(3, N'Công Dương',   N'Biên tập viên',   'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80'),
+(4, N'Lâm Vỹ Dạ',  N'Lồng tiếng Mây',   'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'),
+(4, N'Jun Phạm',   N'Lồng tiếng Rồng',  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80'),
+(4, N'Bé Bảo Ngọc',N'Cô bé Mây',        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'),
+(4, N'Đại Nghĩa',  N'Thần Gió',         'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80'),
+(5, N'Quang Tuấn',     N'Kiến trúc sư Nam', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'),
+(5, N'Rima Thanh Vy',  N'Thảo Nhi',         'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80'),
+(5, N'Hoàng Phúc',     N'Ông quản gia',     'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80'),
+(5, N'Lâm Thanh Mỹ',   N'Bé An',            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'),
+(6, N'Quốc Huy',      N'Hiệp sĩ Kiên',  'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80'),
+(6, N'Đinh Ngọc Diệp',N'Pháp sư Băng',  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'),
+(6, N'Thuận Nguyễn',  N'Tướng quân Bắc','https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80'),
+(6, N'Hoàng Oanh',    N'Công chúa',     'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'),
+(7, N'Isaac',             N'Nhạc trưởng Đức', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'),
+(7, N'Phương Mỹ Chi',     N'Giọng ca chính',  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80'),
+(7, N'Nghệ sĩ Thành Lộc', N'Thầy giáo cũ',    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80'),
+(7, N'Hứa Vĩ Văn',        N'Nhà tài trợ',     'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80'),
+(8, N'Chris Evans',     N'Chỉ huy Vance',   'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80'),
+(8, N'Gemma Chan',      N'Kỹ sư Lin',       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'),
+(8, N'Trương Thế Vinh', N'Đặc nhiệm Orion', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'),
+(8, N'Karen Gillan',    N'Tiến sĩ Nova',    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'),
+(9, N'Thái Hòa',       N'Thám tử Sơn',    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80'),
+(9, N'Phương Anh Đào', N'Hành khách số 4','https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80'),
+(9, N'Quốc Trường',    N'Trưởng tàu',     'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80'),
+(9, N'Uyển Ân',        N'Nhà báo trẻ',    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'),
+(10, N'Trấn Thành',         N'Ông Hùng',  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80'),
+(10, N'Ninh Dương Lan Ngọc',N'Cô Chi',    'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80'),
+(10, N'Tuấn Trần',          N'Khải',      'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80'),
+(10, N'Lê Giang',           N'Bà Mai',    'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80');
+GO
+
+-- ================================================================
+-- SEED DATA: 4 Rooms (IMAX, 4DX, 2D, 3D) & 180 Seats
 -- ================================================================
 SET IDENTITY_INSERT Rooms ON;
 INSERT INTO Rooms (room_id, room_name, room_type, total_rows, total_cols, status) VALUES
@@ -256,9 +351,6 @@ INSERT INTO Rooms (room_id, room_name, room_type, total_rows, total_cols, status
 SET IDENTITY_INSERT Rooms OFF;
 GO
 
--- ================================================================
--- AUTO-POPULATE SEATS FOR ALL 4 ROOMS
--- ================================================================
 DECLARE @roomId INT = 1;
 WHILE @roomId <= 4
 BEGIN

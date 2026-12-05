@@ -189,6 +189,12 @@ public class AuthController extends HttpServlet {
                         "{\"success\":false,\"message\":\"Xác nhận mật khẩu mới không khớp!\"}");
                 return;
             }
+            User targetUser = userDAO.getUserByEmail(resetEmail);
+            if (targetUser != null && newPassword.equals(targetUser.getPassword())) {
+                JsonUtil.writeJson(response, 400,
+                        "{\"success\":false,\"message\":\"Mật khẩu mới không được trùng với Mật khẩu hiện tại!\"}");
+                return;
+            }
 
             boolean updated = userDAO.resetPasswordByEmail(resetEmail, newPassword);
             if (!updated) {
