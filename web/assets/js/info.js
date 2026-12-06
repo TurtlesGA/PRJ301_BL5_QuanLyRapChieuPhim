@@ -25,6 +25,13 @@
         if (article) {
             article.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+
+        if (window.innerWidth <= 860) {
+            const activeTab = document.querySelector('.svc-info-nav-link.active');
+            if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+                activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        }
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -51,7 +58,75 @@
 
         initCareersCarousel();
         initAboutGalleryLightbox();
+        initHorizontalDragScroll('.svc-info-nav');
     });
+
+    function initHorizontalDragScroll(selector) {
+        const el = document.querySelector(selector);
+        if (!el) return;
+
+        let active = false;
+        let didDrag = false;
+        let startX = 0;
+        let originLeft = 0;
+
+        el.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            if (el.scrollWidth <= el.clientWidth) return;
+            active = true;
+            didDrag = false;
+            startX = e.clientX;
+            originLeft = el.scrollLeft;
+            el.classList.add('is-dragging');
+        });
+
+        window.addEventListener('pointermove', function (e) {
+            if (!active) return;
+            const dx = e.clientX - startX;
+            if (Math.abs(dx) > 4) {
+                didDrag = true;
+            }
+            if (didDrag) {
+                el.scrollLeft = originLeft - dx;
+            }
+        });
+
+        function stopDrag() {
+            if (!active) return;
+            active = false;
+            el.classList.remove('is-dragging');
+            if (didDrag) {
+                window.setTimeout(function () {
+                    didDrag = false;
+                }, 40);
+            }
+        }
+
+        window.addEventListener('pointerup', stopDrag);
+        window.addEventListener('pointercancel', stopDrag);
+
+        el.addEventListener('click', function (e) {
+            if (didDrag) {
+                e.preventDefault();
+                e.stopPropagation();
+                didDrag = false;
+            }
+        }, true);
+
+        el.addEventListener('dragstart', function (e) {
+            if (el.scrollWidth > el.clientWidth) {
+                e.preventDefault();
+            }
+        });
+
+        el.addEventListener('wheel', function (e) {
+            if (el.scrollWidth <= el.clientWidth) return;
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                el.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+    }
 
     function initCareersCarousel() {
         const root = document.getElementById('svcCareersCarousel');

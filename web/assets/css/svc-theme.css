@@ -3198,6 +3198,12 @@ img, video, iframe {
         flex-direction: row;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
+        cursor: grab;
+        user-select: none;
+    }
+
+    .svc-info-nav.is-dragging {
+        cursor: grabbing;
     }
 
     .svc-info-nav-link {

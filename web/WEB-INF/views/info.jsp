@@ -171,5 +171,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/info.js?v=19"></script>
+<script src="${pageContext.request.contextPath}/assets/js/info.js?v=20"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>
