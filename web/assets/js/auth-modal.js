@@ -170,13 +170,90 @@
 
         const logoutBtn = document.getElementById('svcLogoutBtn');
         if (logoutBtn) {
-            logoutBtn.addEventListener('click', async () => {
-                await fetch(ctx() + '/auth/logout', {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                window.location.reload();
+            logoutBtn.addEventListener('click', performLogout);
+        }
+
+        initMobileDrawer(performLogout);
+    }
+
+    async function performLogout() {
+        await fetch(ctx() + '/auth/logout', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        window.location.reload();
+    }
+
+    function initMobileDrawer(onLogout) {
+        const menuBtn = document.getElementById('svcMobileMenuBtn');
+        const closeBtn = document.getElementById('svcMobileCloseBtn');
+        const drawer = document.getElementById('svcMobileDrawer');
+        const backdrop = document.getElementById('svcMobileBackdrop');
+        if (!menuBtn || !drawer || !backdrop) return;
+
+        function openDrawer() {
+            drawer.classList.add('open');
+            backdrop.classList.add('open');
+            menuBtn.setAttribute('aria-expanded', 'true');
+            drawer.setAttribute('aria-hidden', 'false');
+            backdrop.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDrawer() {
+            drawer.classList.remove('open');
+            backdrop.classList.remove('open');
+            menuBtn.setAttribute('aria-expanded', 'false');
+            drawer.setAttribute('aria-hidden', 'true');
+            backdrop.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        menuBtn.addEventListener('click', function () {
+            if (drawer.classList.contains('open')) {
+                closeDrawer();
+            } else {
+                openDrawer();
+            }
+        });
+
+        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+
+        drawer.querySelectorAll('.svc-mobile-acc-trigger').forEach(function (trigger) {
+            trigger.addEventListener('click', function () {
+                const parent = trigger.closest('.svc-mobile-acc');
+                if (parent) parent.classList.toggle('open');
             });
+        });
+
+        drawer.addEventListener('click', function (e) {
+            if (e.target.closest('a[href]:not([href="javascript:void(0)"]), [data-open-auth]')) {
+                closeDrawer();
+            }
+        });
+
+        const mobileLogoutBtn = document.getElementById('svcMobileLogoutBtn');
+        if (mobileLogoutBtn && typeof onLogout === 'function') {
+            mobileLogoutBtn.addEventListener('click', onLogout);
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && drawer.classList.contains('open')) {
+                closeDrawer();
+            }
+        });
+
+        const mq = window.matchMedia('(min-width: 1025px)');
+        const handleResize = function (ev) {
+            if (ev.matches && drawer.classList.contains('open')) {
+                closeDrawer();
+            }
+        };
+        if (mq.addEventListener) {
+            mq.addEventListener('change', handleResize);
+        } else if (mq.addListener) {
+            mq.addListener(handleResize);
         }
     }
 

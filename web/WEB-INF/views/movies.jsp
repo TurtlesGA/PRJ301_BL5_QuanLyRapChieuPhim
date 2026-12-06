@@ -45,6 +45,12 @@
                                 <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                                 <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
                                 <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
+                                <c:if test="${m.status == 'COMING_SOON'}">
+                                    <div class="svc-countdown-band" data-release-date="<c:out value='${m.releaseDate}'/>">
+                                        <div class="svc-countdown-digits">00 : 00 : 00 : 00</div>
+                                        <div class="svc-countdown-units" data-i18n="home.countdownUnits">Ngày : Giờ : Phút : Giây</div>
+                                    </div>
+                                </c:if>
                             </div>
                             <div class="svc-movie-body">
                                 <h3 class="svc-movie-title"

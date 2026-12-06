@@ -24,7 +24,8 @@ public class InfoController extends HttpServlet {
         "privacy-policy",
         "theater-rules",
         "faq",
-        "contact"
+        "contact",
+        "candidate-privacy"
     );
 
     @Override

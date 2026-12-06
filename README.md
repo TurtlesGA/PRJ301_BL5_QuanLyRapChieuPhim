@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Server-Apache%20Tomcat%2010.1%2B-blue?style=flat-square&logo=apachetomcat" alt="Tomcat 10.1+" />
   <img src="https://img.shields.io/badge/Database-SQL%20Server-0078D4?style=flat-square&logo=microsoftsqlserver" alt="SQL Server" />
   <img src="https://img.shields.io/badge/i18n-JSON%20(VI%20%2F%20EN)-10b981?style=flat-square" alt="i18n" />
+  <img src="https://img.shields.io/badge/Responsive-320px%20%E2%86%92%201920px-3b82f6?style=flat-square" alt="Responsive" />
   <img src="https://img.shields.io/badge/UI-Dark%20Cinema%20Theme-0b0d13?style=flat-square" alt="Dark Cinema UI" />
 </p>
 
@@ -20,9 +21,9 @@ Hệ thống Website Rạp Chiếu Phim **Starlight View Cinema (SVC)** được
 
 - **Sảnh Chính & Danh Mục Phim (`/StarlightViewCinemaPRJ301`, `/movies`)**:
   - Tự động chuyển hướng từ trang gốc (`index.jsp`) sang `/StarlightViewCinemaPRJ301`.
-  - **Hero Banner Carousel**: Trình chiếu nổi bật các phim đang chiếu với nút điều hướng Trái/Phải đổ bóng, thanh chỉ báo tiến trình và tự động chuyển slide.
-  - **Phim Đang Chiếu (5 phim) & Phim Sắp Chiếu (5 phim)**: Tiêu đề trang trí đường viền đôi phong cách rạp chiếu phim, hiệu ứng rê chuột hiển thị nút **Xem Chi Tiết** (đã chống lỗi kẹt hover khi bấm Back trình duyệt qua `pageshow`).
-  - **Header đồng bộ & Menu thả xuống**: Logo **SVCinema** quay về trang chủ, thanh tìm kiếm phim theo tên/thể loại/diễn viên, menu hover viền trắng nền tối (`Phim`, `Rạp SVC`, `Xem Thêm` → `SVC Rule`), nút **Mua Vé Ngay** ↔ **Buy Ticket Now** tự động đổi theo ngôn ngữ, bộ chuyển ngôn ngữ `VI / EN` và nút **Thành viên** ở góc phải.
+  - **Hero Banner Carousel (Desktop) & Coverflow Poster Hero (Mobile `<= 768px`)**: Trên Desktop trình chiếu backdrop toàn màn hình tự động chuyển slide; trên điện thoại chuyển sang giao diện **Coverflow vuốt/chạm poster** kèm 3 pill lọc nhanh (`Đề xuất`, `Phim Đang Chiếu`, `Phim Sắp Chiếu`) và thông tin đồng bộ VI/EN.
+  - **Phim Đang Chiếu (5 phim) & Phim Sắp Chiếu (5 phim) + NFR Countdown Timer (`countdown.js`)**: Tiêu đề đường viền đôi phong cách rạp, bộ đếm ngược tự động (`Ngày : Giờ : Phút : Giây`) với hộp xám nổi cho mọi phim `COMING_SOON` trong CSDL, và hiệu ứng rê chuột chống kẹt hover qua `pageshow`.
+  - **Header đồng bộ & Mobile Hamburger Drawer**: Logo **SVCinema**, tìm kiếm phim, menu thả xuống chỉ điều hướng qua mục con (`Phim` → `Danh Sách Phim`, `Rạp SVC`, `Xem Thêm` → `Giới Thiệu SVC` / `SVC Rule`), nút **Mua Vé Ngay** ↔ **Buy Ticket Now**, chuyển đổi `VI / EN` chống chớp trang và **Slide-over Mobile Drawer** (`<= 1024px`, tự đóng khi resize về Desktop) hiển thị đầy đủ vai trò (`CUSTOMER` / `STAFF` / `ADMIN`).
 
 - **Chi Tiết Phim Nâng Cao (`/movie-detail?id=...`)**:
   - **Kính lúp phóng to Poster (Hover Magnifier Lens)**: Rê chuột lên poster phim để hiển thị khung kính lúp và ô phóng to chi tiết bên cạnh.
@@ -44,9 +45,18 @@ Hệ thống Website Rạp Chiếu Phim **Starlight View Cinema (SVC)** được
   - Chuyển đổi tức thì giữa Tiếng Việt (`VI`) và Tiếng Anh (`EN`), lưu tùy chọn trong `localStorage` (`svc_lang`).
   - Dịch đồng bộ toàn bộ giao diện (bao gồm `Mua Vé Ngay` ↔ `Buy Ticket Now`) và dữ liệu phim (tên, thể loại, mô tả từ bảng `MovieTranslations`).
 
-- **Footer 4 Cột & Trang Thông Tin Doanh Nghiệp (`/info?page=...`)**:
+- **Cổng Tài Khoản Thành Viên (`/account`)**:
+  - Hỗ trợ cả 3 vai trò (`CUSTOMER`, `STAFF`, `ADMIN`) gồm tab **Thông Tin Tài Khoản** (đổi SĐT, Email, Mật khẩu có xác thực OTP & kiểm tra chống trùng giá trị cũ) và tab **Lịch Sử Giao Dịch** có bộ lọc (`Tất cả` / `Vé Xem Phim` / `F&B`).
+
+- **Footer 4 Cột & Hệ Thống Trang Thông Tin Doanh Nghiệp (`/info?page=...`)**:
   - Footer 4 cột in đậm (`SVC Việt Nam`, `Điều khoản sử dụng`, `Kết nối với chúng tôi` gồm Facebook/Instagram/YouTube, `Chăm sóc khách hàng`) và thông tin **Công ty TNHH Starlight View Cinema Việt Nam**.
-  - Trang `/info?page=...` (bao gồm cả chuyển hướng từ `/rules` → `/info?page=theater-rules`) thiết kế 2 cột sắc nét, **không bo tròn góc (`border-radius: 0`)**.
+  - Trang `/info?page=...` (gồm 10 trang con song ngữ 1-1 VI/EN, chuyển tab không tải lại trang qua `info.js` & `history.pushState`, không bo tròn góc `border-radius: 0`):
+    - **Giới Thiệu (`about`)**: 5 đoạn giới thiệu SVC + lưới ảnh rạp **3×3** tích hợp **Lightbox toàn màn hình** (nút Trái/Phải đặt hẳn lề ngoài không transition, bullet chọn ảnh, zoom `1×–4×` đúng tâm con trỏ, kéo chuột mượt bằng Pointer Capture kẹp chặt khung ảnh).
+    - **Tuyển Dụng (`careers`) & Quy Định Ứng Viên (`candidate-privacy`)**: Carousel ảnh tập thể 5 slide, mốc lịch sử 2005/2014, kênh tuyển dụng Khối Văn Phòng/Cụm Rạp, thẻ ứng tuyển Toàn/Bán thời gian, và link mở **tab mới** tới trang quy định bảo vệ dữ liệu ứng viên độc lập (không sidebar).
+    - **Pháp lý & Hỗ trợ**: `terms` (Điều khoản chung 1–13), `transaction-terms` (Điều khoản giao dịch 1–16), `payment-policy` (Chính sách thanh toán + 21 ngân hàng), `privacy-policy` (Chính sách bảo mật 1–20), `theater-rules` (Quy định tại rạp I–IV), `partners` (Dành cho đối tác), `faq` (9 nhóm câu hỏi / 12 mục accordion + bảng điểm thưởng).
+
+- **Responsive Web Toàn Diện (8 Viewport `320×568` → `1920×1080`, Portrait & Landscape)**:
+  - Triệt tiêu thanh cuộn ngang ngoài ý muốn (`overflow-x: clip`, `minmax(0, 1fr)`), ẩn scrollbar trên các dải tab/bảng cuộn ngang, tối ưu vùng chạm `>= 44px` trên mobile, modal cuộn gọn trong `90dvh`, và xử lý triệt để vệt hở subpixel đáy Hero trên Tablet/Smart Display (iPad Pro 13, Surface Pro 10, Nest Hub Max).
 
 ### Lộ trình phát triển tiếp theo (Planned)
 - Luồng đặt vé & chọn sơ đồ ghế theo chi nhánh rạp và phòng chiếu (`IMAX`, `4DX`, `2D`, `3D`).
@@ -110,7 +120,8 @@ PRJ301_BL5_QuanLyRapChieuPhim/
 │               ├── MoviesController.java        # /movies
 │               ├── MovieDetailController.java   # /movie-detail
 │               ├── TheaterController.java       # /theaters
-│               ├── InfoController.java          # /info
+│               ├── AccountController.java       # /account (Hồ sơ & Lịch sử giao dịch)
+│               ├── InfoController.java          # /info (gồm cả candidate-privacy)
 │               ├── RuleController.java          # /rules -> redirect /info?page=theater-rules
 │               └── auth/
 │                   └── AuthController.java      # /auth/login, /auth/register, /auth/forgot-password, /auth/logout
@@ -128,8 +139,11 @@ PRJ301_BL5_QuanLyRapChieuPhim/
 │   │   │   └── svc-logo.jpg                     # Logo & Favicon Starlight View Cinema
 │   │   └── js/
 │   │       ├── i18n.js                          # Bộ chuyển đổi ngôn ngữ động JSON
-│   │       ├── auth-modal.js                    # Xử lý Đăng nhập / Đăng ký / Quên mật khẩu OTP & pageshow
-│   │       ├── home.js                          # Hero banner slider
+│   │       ├── auth-modal.js                    # Auth Modal AJAX, OTP, Mobile Drawer & pageshow
+│   │       ├── account.js                       # Cập nhật hồ sơ, OTP bảo mật & lọc giao dịch
+│   │       ├── countdown.js                     # Bộ đếm ngược phim sắp chiếu (Ngày : Giờ : Phút : Giây)
+│   │       ├── home.js                          # Desktop Hero Carousel & Mobile Coverflow Poster Hero
+│   │       ├── info.js                          # Chuyển tab /info không tải lại, Careers Carousel & Lightbox Zoom/Pan
 │   │       ├── movie-detail.js                  # Tab, Kính lúp Zoom Poster & Gallery Lightbox 2x
 │   │       └── theaters.js                      # Chọn 3 thành phố/chi nhánh, auto-slider & Google Maps modal
 │   └── WEB-INF/
@@ -137,14 +151,16 @@ PRJ301_BL5_QuanLyRapChieuPhim/
 │       ├── lib/                                 # Thư viện JAR triển khai trong WAR
 │       └── views/
 │           ├── common/
-│           │   ├── header.jsp                   # Logo SVCinema, Search, Hover Dropdowns, i18n, Thành viên
+│           │   ├── header.jsp                   # Logo SVCinema, Search, Hover Dropdowns, Mobile Drawer, i18n, Thành viên
 │           │   ├── auth-modal.jsp               # Hộp thoại Đăng nhập / Đăng ký / Quên mật khẩu OTP
 │           │   └── footer.jsp                   # Footer 4 cột, Social (FB/IG/YT) & thông tin Công ty TNHH
-│           ├── home.jsp                         # Sảnh chính SVC
-│           ├── movies.jsp                       # Danh sách & tìm kiếm phim
+│           ├── info/                            # 10 trang con song ngữ VI/EN (about, careers, candidate-privacy, terms, ...)
+│           ├── account.jsp                      # Cổng tài khoản thành viên & lịch sử giao dịch (3 vai trò)
+│           ├── home.jsp                         # Sảnh chính SVC (Desktop Hero + Mobile Coverflow Hero)
+│           ├── movies.jsp                       # Danh sách & tìm kiếm phim + Countdown sắp chiếu
 │           ├── movie-detail.jsp                 # Chi tiết phim, Kính lúp Poster, Trailer, Gallery & Diễn viên
 │           ├── theaters.jsp                     # Hệ thống rạp SVC & Google Maps
-│           └── info.jsp                         # Các trang giới thiệu, điều khoản, chính sách & quy định rạp
+│           └── info.jsp                         # Khung trang thông tin doanh nghiệp & chế độ standalone cho ứng viên
 ├── build.xml
 └── README.md
 ```
@@ -160,7 +176,8 @@ PRJ301_BL5_QuanLyRapChieuPhim/
 | `/movies` | `MoviesController` | Danh sách phim, lọc `NOW_SHOWING` / `COMING_SOON` và tìm kiếm `?q=...` |
 | `/movie-detail?id={id}` | `MovieDetailController` | Chi tiết phim, Kính lúp Poster, Trailer, Gallery Zoom & Diễn viên |
 | `/theaters` | `TheaterController` | Danh sách cụm rạp theo 3 thành phố, thông tin rạp & Google Maps modal |
-| `/info?page={slug}` | `InfoController` | Trang thông tin doanh nghiệp, điều khoản, chính sách & quy định rạp |
+| `/account` | `AccountController` | Cổng thành viên: cập nhật hồ sơ/OTP & lịch sử giao dịch (3 vai trò) |
+| `/info?page={slug}` | `InfoController` | 10 trang thông tin doanh nghiệp, điều khoản, tuyển dụng & quy định ứng viên (`candidate-privacy`) |
 | `/rules` | `RuleController` | Chuyển hướng trực tiếp sang `/info?page=theater-rules` |
 | `/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/logout` | `AuthController` | API xác thực JSON phục vụ Auth Modal động tại sảnh chính |
 

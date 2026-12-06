@@ -29,6 +29,7 @@
     "releaseLabel": "Release:",
     "seatsLabel": "seats",
     "comingSoonBadge": "Coming Soon",
+    "countdownUnits": "Days : Hrs : Mins : Secs",
     "viewDetail": "View Details"
   },
   "detail": {

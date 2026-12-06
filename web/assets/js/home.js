@@ -44,5 +44,89 @@
         hero.addEventListener('mouseleave', startAuto);
 
         startAuto();
+        initMobileHeroCoverflow();
     });
+
+    function initMobileHeroCoverflow() {
+        const root = document.getElementById('svcMobileHero');
+        const stage = document.getElementById('svcMobileHeroStage');
+        if (!root || !stage) return;
+
+        const cards = Array.from(stage.querySelectorAll('.svc-mhero-poster-card'));
+        const infos = Array.from(root.querySelectorAll('.svc-mhero-info-slide'));
+        const dots = Array.from(root.querySelectorAll('.svc-mhero-dot'));
+        if (!cards.length) return;
+
+        let activeIdx = 0;
+        let pointerStartX = 0;
+        let isSwiping = false;
+        let didSwipe = false;
+
+        function render() {
+            const total = cards.length;
+            const prevIdx = (activeIdx - 1 + total) % total;
+            const nextIdx = (activeIdx + 1) % total;
+
+            cards.forEach((card, i) => {
+                card.classList.toggle('is-active', i === activeIdx);
+                card.classList.toggle('is-prev', total > 1 && i === prevIdx && i !== activeIdx);
+                card.classList.toggle('is-next', total > 2 && i === nextIdx && i !== activeIdx && i !== prevIdx);
+            });
+            infos.forEach((info, i) => info.classList.toggle('active', i === activeIdx));
+            dots.forEach((dot, i) => dot.classList.toggle('active', i === activeIdx));
+        }
+
+        function setIndex(next) {
+            activeIdx = (next + cards.length) % cards.length;
+            render();
+        }
+
+        stage.addEventListener('pointerdown', (e) => {
+            pointerStartX = e.clientX;
+            isSwiping = true;
+            didSwipe = false;
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+            if (!isSwiping) return;
+            if (Math.abs(e.clientX - pointerStartX) > 10) {
+                didSwipe = true;
+            }
+        });
+
+        function finishSwipe(e) {
+            if (!isSwiping) return;
+            isSwiping = false;
+            const dx = e.clientX - pointerStartX;
+            if (Math.abs(dx) >= 36) {
+                setIndex(dx < 0 ? activeIdx + 1 : activeIdx - 1);
+            }
+        }
+
+        stage.addEventListener('pointerup', finishSwipe);
+        stage.addEventListener('pointercancel', () => {
+            isSwiping = false;
+        });
+
+        cards.forEach((card, idx) => {
+            card.addEventListener('click', () => {
+                if (didSwipe) {
+                    didSwipe = false;
+                    return;
+                }
+                if (idx === activeIdx) {
+                    const url = card.getAttribute('data-detail-url');
+                    if (url) window.location.href = url;
+                } else {
+                    setIndex(idx);
+                }
+            });
+        });
+
+        dots.forEach((dot, idx) => {
+            dot.addEventListener('click', () => setIndex(idx));
+        });
+
+        render();
+    }
 })();

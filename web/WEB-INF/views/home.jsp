@@ -62,6 +62,77 @@
         </div>
     </section>
 
+    <!-- MOBILE COVERFLOW POSTER HERO (<= 768px) -->
+    <section class="svc-mobile-hero" id="svcMobileHero" aria-label="Featured Movies">
+        <div class="svc-mhero-pills">
+            <span class="svc-mhero-pill active">
+                <span class="svc-lang-vi">Đề xuất</span>
+                <span class="svc-lang-en">Featured</span>
+            </span>
+            <a href="${pageContext.request.contextPath}/movies?status=NOW_SHOWING" class="svc-mhero-pill" data-i18n="nav.nowShowing">Phim Đang Chiếu</a>
+            <a href="${pageContext.request.contextPath}/movies?status=COMING_SOON" class="svc-mhero-pill" data-i18n="nav.comingSoon">Phim Sắp Chiếu</a>
+        </div>
+
+        <div class="svc-mhero-stage" id="svcMobileHeroStage">
+            <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+                <div class="svc-mhero-poster-card ${loop.first ? 'is-active' : ''}"
+                     data-index="${loop.index}"
+                     data-detail-url="${pageContext.request.contextPath}/movie-detail?id=${movie.movieId}">
+                    <img src="<c:out value='${movie.posterUrl}'/>"
+                         alt="<c:out value='${movie.title}'/>"
+                         draggable="false">
+                </div>
+            </c:forEach>
+        </div>
+
+        <div class="svc-mhero-info-list">
+            <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+                <div class="svc-mhero-info-slide ${loop.first ? 'active' : ''}">
+                    <h2 class="svc-mhero-title svc-movie-title"
+                        data-title-vi="<c:out value='${movie.title}'/>"
+                        data-title-en="<c:out value='${movie.enTitle}'/>">
+                        <c:out value="${movie.title}"/>
+                    </h2>
+                    <div class="svc-mhero-sub"><c:out value="${movie.englishTitle}"/></div>
+
+                    <div class="svc-mhero-ctas">
+                        <a href="javascript:void(0)" class="svc-mhero-btn svc-mhero-btn-primary">
+                            <i class="ti ti-ticket"></i>
+                            <span data-i18n="home.bookNow">Mua Vé Ngay</span>
+                        </a>
+                        <a href="${pageContext.request.contextPath}/movie-detail?id=${movie.movieId}" class="svc-mhero-btn svc-mhero-btn-light">
+                            <i class="ti ti-info-circle"></i>
+                            <span data-i18n="home.watchTrailer">Xem Chi Tiết</span>
+                        </a>
+                    </div>
+
+                    <div class="svc-mhero-badges">
+                        <span class="svc-badge svc-badge-gold"><c:out value="${movie.ageRating}"/></span>
+                        <span class="svc-badge"><c:out value="${movie.formats}"/></span>
+                        <span class="svc-badge"><c:out value="${movie.duration}"/> <span data-i18n="home.minutes">phút</span></span>
+                        <span class="svc-badge svc-movie-genre"
+                              data-genre-vi="<c:out value='${movie.genre}'/>"
+                              data-genre-en="<c:out value='${movie.enGenre}'/>">
+                            <c:out value="${movie.genre}"/>
+                        </span>
+                    </div>
+
+                    <p class="svc-mhero-desc svc-movie-desc"
+                       data-desc-vi="<c:out value='${movie.description}'/>"
+                       data-desc-en="<c:out value='${movie.enDescription}'/>">
+                        <c:out value="${movie.description}"/>
+                    </p>
+                </div>
+            </c:forEach>
+        </div>
+
+        <div class="svc-mhero-dots">
+            <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+                <button type="button" class="svc-mhero-dot ${loop.first ? 'active' : ''}" data-index="${loop.index}" aria-label="Slide ${loop.index + 1}"></button>
+            </c:forEach>
+        </div>
+    </section>
+
     <!-- NOW SHOWING (Image 3 Marquee Header) -->
     <section class="svc-section">
         <div class="svc-container">
@@ -121,6 +192,10 @@
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
                             <span class="svc-format-pill" data-i18n="home.comingSoonBadge">Sắp Chiếu</span>
+                            <div class="svc-countdown-band" data-release-date="<c:out value='${m.releaseDate}'/>">
+                                <div class="svc-countdown-digits">00 : 00 : 00 : 00</div>
+                                <div class="svc-countdown-units" data-i18n="home.countdownUnits">Ngày : Giờ : Phút : Giây</div>
+                            </div>
                         </div>
                         <div class="svc-movie-body">
                             <h3 class="svc-movie-title"
@@ -149,5 +224,5 @@
 
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/home.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/home.js?v=2"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>
