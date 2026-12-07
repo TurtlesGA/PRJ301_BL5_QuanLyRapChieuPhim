@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp"/>
 
 <main>
@@ -35,7 +36,7 @@
                         <c:out value="${movie.description}"/>
                     </p>
                     <div class="svc-hero-ctas">
-                        <a href="javascript:void(0)" class="svc-btn-primary">
+                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}" class="svc-btn-primary">
                             <i class="ti ti-ticket"></i>
                             <span data-i18n="home.bookNow">Mua Vé Ngay</span>
                         </a>
@@ -96,7 +97,7 @@
                     <div class="svc-mhero-sub"><c:out value="${movie.englishTitle}"/></div>
 
                     <div class="svc-mhero-ctas">
-                        <a href="javascript:void(0)" class="svc-mhero-btn svc-mhero-btn-primary">
+                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}" class="svc-mhero-btn svc-mhero-btn-primary">
                             <i class="ti ti-ticket"></i>
                             <span data-i18n="home.bookNow">Mua Vé Ngay</span>
                         </a>
@@ -163,11 +164,11 @@
                             </p>
                             <div class="svc-movie-meta">
                                 <span><i class="ti ti-clock"></i> <c:out value="${m.duration}"/> <span data-i18n="home.minutes">phút</span></span>
-                                <span><c:out value="${m.releaseDate}"/></span>
+                                <span><fmt:formatDate value="${m.releaseDate}" pattern="dd/MM/yyyy"/></span>
                             </div>
                             <div class="svc-card-actions svc-card-actions--two">
                                 <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
-                                <a href="javascript:void(0)" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
+                                <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
                             </div>
                         </div>
                     </article>
@@ -210,7 +211,7 @@
                             </p>
                             <div class="svc-movie-meta">
                                 <span data-i18n="home.releaseLabel">Khởi chiếu:</span>
-                                <strong style="color: var(--svc-gold);"><c:out value="${m.releaseDate}"/></strong>
+                                <strong style="color: var(--svc-gold);"><fmt:formatDate value="${m.releaseDate}" pattern="dd/MM/yyyy"/></strong>
                             </div>
                             <div class="svc-card-actions">
                                 <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>

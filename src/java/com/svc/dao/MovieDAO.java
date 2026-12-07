@@ -10,8 +10,27 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class MovieDAO {
+
+    private static final Map<String, List<String>> GENRE_TOKENS = Map.ofEntries(
+            Map.entry("action", List.of("Hành Động", "Action")),
+            Map.entry("comedy", List.of("Hài Hước", "Comedy")),
+            Map.entry("romance", List.of("Tình Cảm", "Romance")),
+            Map.entry("drama", List.of("Tâm Lý", "Drama")),
+            Map.entry("horror", List.of("Kinh Dị", "Horror")),
+            Map.entry("thriller", List.of("Giật Gân", "Thriller")),
+            Map.entry("science-fiction", List.of("Khoa Học Viễn Tưởng", "Sci-Fi", "Science Fiction")),
+            Map.entry("fantasy", List.of("Giả Tưởng", "Fantasy")),
+            Map.entry("animation", List.of("Hoạt Hình", "Animation")),
+            Map.entry("documentary", List.of("Tài Liệu", "Documentary")),
+            Map.entry("musical", List.of("Âm Nhạc", "Ca Nhạc", "Musical", "Music")),
+            Map.entry("mystery", List.of("Bí Ẩn", "Mystery")),
+            Map.entry("adventure", List.of("Phiêu Lưu", "Adventure")),
+            Map.entry("crime", List.of("Tội Phạm", "Crime")),
+            Map.entry("historical", List.of("Lịch Sử", "Historical"))
+    );
 
     private static final String BASE_SELECT =
             "SELECT m.movie_id, m.title, m.english_title, m.genre, m.duration, m.release_date, m.end_date, "
@@ -133,6 +152,14 @@ public class MovieDAO {
     }
 
     public List<Movie> searchMovies(String keyword, String status) {
+        return searchMovies(keyword, status, null, "vi");
+    }
+
+    public List<Movie> searchMovies(String keyword, String status, String genre) {
+        return searchMovies(keyword, status, genre, "vi");
+    }
+
+    public List<Movie> searchMovies(String keyword, String status, String genre, String lang) {
         StringBuilder sql = new StringBuilder(BASE_SELECT).append("WHERE 1=1 ");
         List<String> params = new ArrayList<>();
 
@@ -140,14 +167,47 @@ public class MovieDAO {
             sql.append("AND m.status = ? ");
             params.add(status.trim());
         }
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            sql.append("AND (m.title LIKE ? OR m.english_title LIKE ? OR m.genre LIKE ? OR mt.title LIKE ? OR m.cast LIKE ?) ");
-            String pattern = "%" + keyword.trim() + "%";
-            for (int i = 0; i < 5; i++) {
-                params.add(pattern);
+
+        String cleanKeyword = sanitizeKeyword(keyword);
+        String titleExpr = "en".equalsIgnoreCase(lang)
+                ? "COALESCE(mt.title, m.english_title, m.title)"
+                : "m.title";
+        String escapedKeyword = null;
+        if (!cleanKeyword.isEmpty()) {
+            escapedKeyword = escapeLike(cleanKeyword);
+            sql.append("AND ").append(titleExpr).append(" LIKE ? ESCAPE '\\' ");
+            params.add("%" + escapedKeyword + "%");
+        }
+
+        if (genre != null && !genre.trim().isEmpty() && !"ALL".equalsIgnoreCase(genre.trim())) {
+            String normalizedGenre = genre.trim().toLowerCase();
+            List<String> tokens = GENRE_TOKENS.get(normalizedGenre);
+            if (tokens != null && !tokens.isEmpty()) {
+                sql.append("AND (");
+                for (int i = 0; i < tokens.size(); i++) {
+                    if (i > 0) {
+                        sql.append(" OR ");
+                    }
+                    sql.append("(m.genre LIKE ? OR mt.genre LIKE ?)");
+                    String tokenPattern = "%" + tokens.get(i) + "%";
+                    params.add(tokenPattern);
+                    params.add(tokenPattern);
+                }
+                sql.append(") ");
+            } else {
+                sql.append("AND (m.genre LIKE ? OR mt.genre LIKE ?) ");
+                String genrePattern = "%" + genre.trim() + "%";
+                params.add(genrePattern);
+                params.add(genrePattern);
             }
         }
-        sql.append("ORDER BY CASE WHEN m.status = 'NOW_SHOWING' THEN 0 ELSE 1 END, m.release_date ASC");
+
+        sql.append("ORDER BY ");
+        if (escapedKeyword != null) {
+            sql.append("CASE WHEN ").append(titleExpr).append(" LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, ");
+            params.add(escapedKeyword + "%");
+        }
+        sql.append("CASE WHEN m.status = 'NOW_SHOWING' THEN 0 ELSE 1 END, m.release_date ASC");
 
         List<Movie> list = new ArrayList<>();
         try (Connection conn = dbContext.getConnection();
@@ -164,6 +224,22 @@ public class MovieDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    private static String sanitizeKeyword(String keyword) {
+        if (keyword == null) {
+            return "";
+        }
+        String collapsed = keyword.trim().replaceAll("\\s+", " ");
+        return collapsed.length() > 100 ? collapsed.substring(0, 100) : collapsed;
+    }
+
+    private static String escapeLike(String value) {
+        return value
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+                .replace("[", "\\[");
     }
 
     private Movie mapMovie(ResultSet rs) throws SQLException {

@@ -1,0 +1,122 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<jsp:include page="/WEB-INF/views/common/header.jsp"/>
+
+<main class="svc-booking-page">
+    <div class="svc-container">
+        <!-- TOP INFO + 10:00 TIMER (Image 1 Style) -->
+        <div class="svc-seat-header-bar">
+            <div class="svc-seat-show-info">
+                <span data-i18n="booking.showtimeLabel">Giờ chiếu:</span>
+                <strong><c:out value="${showtime.formattedStartTime}"/></strong>
+                <span style="color: var(--svc-muted);">· <fmt:formatDate value="${showtime.showDate}" pattern="dd/MM/yyyy"/></span>
+                <span class="svc-badge svc-movie-title"
+                      data-title-vi="<c:out value='${showtime.movieTitle}'/>"
+                      data-title-en="<c:out value='${showtime.movieEnTitle}'/>">
+                    <c:out value="${showtime.movieTitle}"/>
+                </span>
+            </div>
+            <div class="svc-seat-timer-box" id="svcSeatTimerBox" data-expire-url="${pageContext.request.contextPath}/booking/showtimes?movieId=${showtime.movieId}">
+                <span data-i18n="booking.seatTimerLabel">Thời gian chọn ghế:</span>
+                <strong id="svcCountdownClock" data-expires-at="${holdExpiresAtMs}">10:00</strong>
+            </div>
+        </div>
+
+        <!-- CURVED CINEMA SCREEN WITH LIGHT CAST -->
+        <div class="svc-screen-stage">
+            <div class="svc-screen-visual">
+                <div class="svc-screen-bar"></div>
+                <div class="svc-screen-light"></div>
+            </div>
+            <div class="svc-screen-room-name">
+                <c:out value="${showtime.roomName}"/> · <span data-i18n="booking.maxSeatsNote">Tối đa 10 ghế / giao dịch</span>
+            </div>
+        </div>
+
+        <!-- INLINE RULE / VALIDATION ALERT -->
+        <div class="svc-seat-alert ${not empty seatError ? 'visible' : ''}" id="svcSeatAlert">
+            <i class="ti ti-alert-triangle"></i>
+            <span id="svcSeatAlertText"><c:out value="${seatError}"/></span>
+        </div>
+
+        <!-- SEAT MATRIX -->
+        <div class="svc-seat-map-scroll">
+            <div class="svc-seat-matrix" id="svcSeatMatrix" data-showtime-id="${showtime.showtimeId}" data-base-price="${showtime.basePrice}">
+                <c:forEach var="entry" items="${seatsByRow}">
+                    <div class="svc-seat-row" data-row="${entry.key}">
+                        <c:forEach var="seat" items="${entry.value}">
+                            <button type="button"
+                                    class="svc-seat-btn svc-seat--${seat.seatType.toLowerCase()} ${seat.booked ? 'is-booked' : ''}"
+                                    data-seat-id="${seat.seatId}"
+                                    data-row="${seat.seatRow}"
+                                    data-col="${seat.seatNumber}"
+                                    data-label="${seat.label}"
+                                    data-type="${seat.seatType}"
+                                    data-price="${showtime.basePrice + seat.priceModifier}"
+                                    ${seat.booked ? 'disabled' : ''}>
+                                <c:choose>
+                                    <c:when test="${seat.booked}">
+                                        <i class="ti ti-x"></i>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:out value="${seat.label}"/>
+                                    </c:otherwise>
+                                </c:choose>
+                            </button>
+                        </c:forEach>
+                    </div>
+                </c:forEach>
+            </div>
+        </div>
+
+        <!-- LEGEND (Image 1 Style) -->
+        <div class="svc-seat-legend">
+            <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-booked"><i class="ti ti-x"></i></span>
+                <span data-i18n="booking.legendBooked">Đã đặt</span>
+            </div>
+            <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-selected"></span>
+                <span data-i18n="booking.legendSelected">Ghế bạn chọn</span>
+            </div>
+            <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-standard"></span>
+                <span data-i18n="booking.legendStandard">Ghế thường</span>
+            </div>
+            <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-vip"></span>
+                <span data-i18n="booking.legendVip">Ghế VIP</span>
+            </div>
+            <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-couple"></span>
+                <span data-i18n="booking.legendCouple">Ghế đôi</span>
+            </div>
+        </div>
+
+        <!-- BOTTOM SUMMARY BAR -->
+        <form class="svc-seat-summary-bar" id="svcSeatCheckoutForm" action="${pageContext.request.contextPath}/booking/combos" method="post">
+            <input type="hidden" name="showtimeId" value="${showtime.showtimeId}">
+            <input type="hidden" name="seatIds" id="svcSelectedSeatIds" value="">
+
+            <div class="svc-seat-summary-left">
+                <div>
+                    <span data-i18n="booking.selectedSeatsLabel">Ghế đã chọn:</span>
+                    <strong id="svcSelectedSeatsText" style="color: var(--svc-gold);">--</strong>
+                </div>
+                <div>
+                    <span data-i18n="booking.totalLabel">Tổng tiền:</span>
+                    <strong id="svcSelectedTotalText" style="color: var(--svc-gold);">0đ</strong>
+                </div>
+            </div>
+
+            <div class="svc-seat-summary-actions">
+                <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${showtime.movieId}" class="svc-btn-ghost" data-i18n="booking.backBtn">Quay lại</a>
+                <button type="submit" class="svc-btn-red svc-seat-submit-btn" id="svcProceedCheckoutBtn" disabled data-i18n="booking.continueBtn">Tiếp tục</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=3"></script>
+<jsp:include page="/WEB-INF/views/common/footer.jsp"/>

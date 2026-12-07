@@ -1,7 +1,10 @@
 package com.svc.controller;
 
+import com.svc.dao.BookingDAO;
 import com.svc.dao.TransactionDAO;
 import com.svc.dao.UserDAO;
+import com.svc.model.Booking;
+import com.svc.model.TransactionRecord;
 import com.svc.model.User;
 import com.svc.util.JsonUtil;
 import jakarta.servlet.ServletException;
@@ -11,6 +14,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 
 @WebServlet(name = "AccountController", urlPatterns = {
@@ -23,12 +28,15 @@ import java.util.regex.Pattern;
 })
 public class AccountController extends HttpServlet {
 
+    private static final int TICKETS_PAGE_SIZE = 6;
+    private static final int TRANSACTIONS_PAGE_SIZE = 10;
     private static final String DEFAULT_OTP = "123456";
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{9,15}$");
 
     private final UserDAO userDAO = new UserDAO();
     private final TransactionDAO transactionDAO = new TransactionDAO();
+    private final BookingDAO bookingDAO = new BookingDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -49,13 +57,75 @@ public class AccountController extends HttpServlet {
         session.setAttribute("currentUser", freshUser);
 
         String tab = request.getParameter("tab");
-        if (!"transactions".equals(tab)) {
+        if (!"transactions".equals(tab) && !"tickets".equals(tab)) {
             tab = "profile";
         }
 
+        int requestedPage = 1;
+        try {
+            String pageParam = request.getParameter("page");
+            if (pageParam != null && !pageParam.isBlank()) {
+                requestedPage = Integer.parseInt(pageParam.trim());
+            }
+        } catch (NumberFormatException ignored) {
+            requestedPage = 1;
+        }
+
+        List<Booking> allBookings = bookingDAO.getBookingsByUserId(freshUser.getUserId());
+        int totalTickets = allBookings.size();
+        int ticketTotalPages = Math.max(1, (int) Math.ceil((double) totalTickets / TICKETS_PAGE_SIZE));
+        int ticketPage = "tickets".equals(tab) ? requestedPage : 1;
+        ticketPage = Math.max(1, Math.min(ticketPage, ticketTotalPages));
+
+        int fromIdx = (ticketPage - 1) * TICKETS_PAGE_SIZE;
+        int toIdx = Math.min(fromIdx + TICKETS_PAGE_SIZE, totalTickets);
+        List<Booking> pagedBookings = allBookings.subList(fromIdx, toIdx);
+
+        int ticketStartPage = Math.max(1, ticketPage - 1);
+        int ticketEndPage = Math.min(ticketTotalPages, ticketStartPage + 2);
+        ticketStartPage = Math.max(1, ticketEndPage - 2);
+
+        String catParam = request.getParameter("cat");
+        String txCategory = ("TICKET".equalsIgnoreCase(catParam) || "FNB".equalsIgnoreCase(catParam))
+                ? catParam.toUpperCase()
+                : "ALL";
+        List<TransactionRecord> allTransactions = transactionDAO.getTransactionsByUserId(freshUser.getUserId());
+        List<TransactionRecord> filteredTransactions = new ArrayList<>();
+        if ("ALL".equals(txCategory)) {
+            filteredTransactions.addAll(allTransactions);
+        } else {
+            for (TransactionRecord tx : allTransactions) {
+                if (txCategory.equalsIgnoreCase(tx.getCategory())) {
+                    filteredTransactions.add(tx);
+                }
+            }
+        }
+        int totalTx = filteredTransactions.size();
+        int txTotalPages = Math.max(1, (int) Math.ceil((double) totalTx / TRANSACTIONS_PAGE_SIZE));
+        int txPage = "transactions".equals(tab) ? requestedPage : 1;
+        txPage = Math.max(1, Math.min(txPage, txTotalPages));
+
+        int txFrom = (txPage - 1) * TRANSACTIONS_PAGE_SIZE;
+        int txTo = Math.min(txFrom + TRANSACTIONS_PAGE_SIZE, totalTx);
+        List<TransactionRecord> pagedTransactions = filteredTransactions.subList(txFrom, txTo);
+
+        int txStartPage = Math.max(1, txPage - 1);
+        int txEndPage = Math.min(txTotalPages, txStartPage + 2);
+        txStartPage = Math.max(1, txEndPage - 2);
+
         request.setAttribute("accountUser", freshUser);
         request.setAttribute("activeAccountTab", tab);
-        request.setAttribute("transactions", transactionDAO.getTransactionsByUserId(freshUser.getUserId()));
+        request.setAttribute("myBookings", pagedBookings);
+        request.setAttribute("ticketPage", ticketPage);
+        request.setAttribute("ticketTotalPages", ticketTotalPages);
+        request.setAttribute("ticketStartPage", ticketStartPage);
+        request.setAttribute("ticketEndPage", ticketEndPage);
+        request.setAttribute("transactions", pagedTransactions);
+        request.setAttribute("txCategory", txCategory);
+        request.setAttribute("txPage", txPage);
+        request.setAttribute("txTotalPages", txTotalPages);
+        request.setAttribute("txStartPage", txStartPage);
+        request.setAttribute("txEndPage", txEndPage);
         request.getRequestDispatcher("/WEB-INF/views/account.jsp").forward(request, response);
     }
 

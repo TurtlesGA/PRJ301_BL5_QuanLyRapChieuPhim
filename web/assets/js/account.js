@@ -259,6 +259,68 @@
         });
     }
 
+    function setupTicketCancelConfirm() {
+        const forms = document.querySelectorAll('.svc-cancel-ticket-form');
+        if (!forms.length) return;
+
+        forms.forEach((form) => {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const code = form.getAttribute('data-booking-code') || '';
+                const title = msg('tickets.cancelConfirmTitle', 'X\u00e1c nh\u1eadn h\u1ee7y v\u00e9?');
+                const rawText = msg(
+                    'tickets.cancelConfirmText',
+                    'B\u1ea1n c\u00f3 ch\u1eafc ch\u1eafn mu\u1ed1n h\u1ee7y \u0111\u01a1n v\u00e9 {code}? Gh\u1ebf s\u1ebd \u0111\u01b0\u1ee3c gi\u1ea3i ph\u00f3ng ngay l\u1eadp t\u1ee9c.'
+                );
+                const text = rawText.replace('{code}', code ? '#' + code : '');
+                const confirmText = msg('tickets.cancelConfirmYes', '\u0110\u1ed3ng \u00fd h\u1ee7y v\u00e9');
+                const cancelText = msg('tickets.cancelConfirmNo', 'Gi\u1eef l\u1ea1i v\u00e9');
+
+                if (typeof window.Swal !== 'undefined') {
+                    window.Swal.fire({
+                        icon: 'warning',
+                        title: title,
+                        text: text,
+                        showCancelButton: true,
+                        confirmButtonText: confirmText,
+                        cancelButtonText: cancelText,
+                        confirmButtonColor: '#e11d48',
+                        cancelButtonColor: '#374151',
+                        background: '#141824',
+                        color: '#f3f4f6',
+                        reverseButtons: true
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                } else if (window.confirm(text)) {
+                    form.submit();
+                }
+            });
+        });
+    }
+
+    function setupPendingTimers() {
+        const nodes = document.querySelectorAll('[data-pending-expires]');
+        if (!nodes.length) return;
+
+        function tick() {
+            const now = Date.now();
+            nodes.forEach((el) => {
+                const exp = Number(el.getAttribute('data-pending-expires') || 0);
+                if (!exp) return;
+                const diffSec = Math.max(0, Math.floor((exp - now) / 1000));
+                const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
+                const s = String(diffSec % 60).padStart(2, '0');
+                el.textContent = m + ':' + s;
+            });
+        }
+
+        tick();
+        setInterval(tick, 1000);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         setupFullNameEdit();
 
@@ -290,5 +352,7 @@
 
         setupPasswordModal();
         setupTransactionFilters();
+        setupTicketCancelConfirm();
+        setupPendingTimers();
     });
 })();

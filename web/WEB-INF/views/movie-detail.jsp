@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp"/>
 
 <main class="svc-detail-page">
@@ -73,7 +74,7 @@
                     </div>
                     <div class="svc-meta-row">
                         <span class="svc-meta-label" data-i18n="detail.releaseDate">Khởi chiếu:</span>
-                        <span class="svc-meta-value"><c:out value="${movie.releaseDate}"/></span>
+                        <span class="svc-meta-value"><fmt:formatDate value="${movie.releaseDate}" pattern="dd/MM/yyyy"/></span>
                     </div>
                     <div class="svc-meta-row">
                         <span class="svc-meta-label" data-i18n="detail.duration">Thời lượng:</span>
@@ -94,10 +95,12 @@
                         <i class="ti ti-player-play-filled"></i>
                         <span data-i18n="detail.watchTrailer">Xem Trailer</span>
                     </button>
-                    <a href="javascript:void(0)" class="svc-btn-ghost">
-                        <i class="ti ti-ticket"></i>
-                        <span data-i18n="nav.buyTicket">Mua Vé Ngay</span>
-                    </a>
+                    <c:if test="${movie.status == 'NOW_SHOWING'}">
+                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}" class="svc-btn-ghost">
+                            <i class="ti ti-ticket"></i>
+                            <span data-i18n="nav.buyTicket">Mua Vé Ngay</span>
+                        </a>
+                    </c:if>
                 </div>
 
                 <!-- NAVIGATION TABS: TRAILER | GALLERY | DIỄN VIÊN -->

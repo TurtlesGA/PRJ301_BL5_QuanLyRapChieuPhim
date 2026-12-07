@@ -3,6 +3,7 @@ package com.svc.controller;
 import com.svc.dao.MovieDAO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,14 +19,47 @@ public class MoviesController extends HttpServlet {
             throws ServletException, IOException {
         String status = request.getParameter("status");
         String query = request.getParameter("q");
+        String genre = request.getParameter("genre");
+        String lang = resolveLanguage(request);
 
         if (status == null || status.trim().isEmpty()) {
             status = "ALL";
         }
+        String normalizedGenre = (genre == null || genre.trim().isEmpty() || "ALL".equalsIgnoreCase(genre.trim()))
+                ? ""
+                : genre.trim().toLowerCase();
 
-        request.setAttribute("movies", movieDAO.searchMovies(query, status));
+        String normalizedQuery = normalizeQuery(query);
+
+        request.setAttribute("movies", movieDAO.searchMovies(normalizedQuery, status, normalizedGenre, lang));
         request.setAttribute("selectedStatus", status.toUpperCase());
-        request.setAttribute("searchQuery", query != null ? query.trim() : "");
+        request.setAttribute("searchQuery", normalizedQuery);
+        request.setAttribute("selectedGenre", normalizedGenre);
         request.getRequestDispatcher("/WEB-INF/views/movies.jsp").forward(request, response);
+    }
+
+    private String resolveLanguage(HttpServletRequest request) {
+        String paramLang = request.getParameter("lang");
+        if ("en".equalsIgnoreCase(paramLang) || "vi".equalsIgnoreCase(paramLang)) {
+            return paramLang.toLowerCase();
+        }
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie c : cookies) {
+                if ("svc_lang".equals(c.getName())
+                        && ("en".equalsIgnoreCase(c.getValue()) || "vi".equalsIgnoreCase(c.getValue()))) {
+                    return c.getValue().toLowerCase();
+                }
+            }
+        }
+        return "vi";
+    }
+
+    private static String normalizeQuery(String query) {
+        if (query == null) {
+            return "";
+        }
+        String collapsed = query.trim().replaceAll("\\s+", " ");
+        return collapsed.length() > 100 ? collapsed.substring(0, 100) : collapsed;
     }
 }

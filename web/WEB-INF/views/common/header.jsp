@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=30">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=42">
     <script>
         window.SVC_CONTEXT_PATH = '${pageContext.request.contextPath}';
         (function () {
@@ -35,8 +35,8 @@
         </a>
 
         <form class="svc-search-form" action="${pageContext.request.contextPath}/movies" method="get">
-            <input type="text" name="q" value="<c:out value='${param.q}'/>"
-                   placeholder="Tìm kiếm phim, thể loại..."
+            <input type="text" name="q" maxlength="100" value="<c:out value='${param.q}'/>"
+                   placeholder="Tìm kiếm tên phim..."
                    data-i18n-placeholder="nav.searchPlaceholder">
             <button type="submit" aria-label="Search">
                 <i class="ti ti-search"></i>
@@ -97,7 +97,7 @@
         </nav>
 
         <div class="svc-header-actions">
-            <a href="javascript:void(0)" class="svc-buy-ticket-btn">
+            <a href="${pageContext.request.contextPath}/movies?status=NOW_SHOWING" class="svc-buy-ticket-btn">
                 <i class="ti ti-ticket" style="font-size: 1.1rem;"></i>
                 <span data-i18n="nav.buyTicket">Mua Vé Ngay</span>
             </a>
@@ -122,6 +122,10 @@
                             <a href="${pageContext.request.contextPath}/account?tab=profile" class="svc-user-nav-link">
                                 <i class="ti ti-id"></i>
                                 <span data-i18n="nav.accountInfo">Thông Tin Tài Khoản</span>
+                            </a>
+                            <a href="${pageContext.request.contextPath}/account?tab=tickets" class="svc-user-nav-link">
+                                <i class="ti ti-ticket"></i>
+                                <span data-i18n="nav.myTickets">Vé Của Tôi</span>
                             </a>
                             <a href="${pageContext.request.contextPath}/account?tab=transactions" class="svc-user-nav-link">
                                 <i class="ti ti-receipt"></i>
@@ -163,8 +167,8 @@
     </div>
 
     <form class="svc-mobile-search" action="${pageContext.request.contextPath}/movies" method="get">
-        <input type="text" name="q" value="<c:out value='${param.q}'/>"
-               placeholder="Tìm kiếm phim, thể loại..."
+        <input type="text" name="q" maxlength="100" value="<c:out value='${param.q}'/>"
+               placeholder="Tìm kiếm tên phim..."
                data-i18n-placeholder="nav.searchPlaceholder">
         <button type="submit" aria-label="Search">
             <i class="ti ti-search"></i>
@@ -225,7 +229,7 @@
     </nav>
 
     <div class="svc-mobile-drawer-foot">
-        <a href="javascript:void(0)" class="svc-buy-ticket-btn svc-mobile-cta">
+        <a href="${pageContext.request.contextPath}/movies?status=NOW_SHOWING" class="svc-buy-ticket-btn svc-mobile-cta">
             <i class="ti ti-ticket"></i>
             <span data-i18n="nav.buyTicket">Mua Vé Ngay</span>
         </a>
@@ -247,6 +251,10 @@
                     <a href="${pageContext.request.contextPath}/account?tab=profile" class="svc-mobile-link">
                         <i class="ti ti-id"></i>
                         <span data-i18n="nav.accountInfo">Thông Tin Tài Khoản</span>
+                    </a>
+                    <a href="${pageContext.request.contextPath}/account?tab=tickets" class="svc-mobile-link">
+                        <i class="ti ti-ticket"></i>
+                        <span data-i18n="nav.myTickets">Vé Của Tôi</span>
                     </a>
                     <a href="${pageContext.request.contextPath}/account?tab=transactions" class="svc-mobile-link">
                         <i class="ti ti-receipt"></i>

@@ -2,7 +2,7 @@
     'use strict';
 
     const STORAGE_KEY = 'svc_lang';
-    const DICT_CACHE_PREFIX = 'svc_i18n_v14_';
+    const DICT_CACHE_PREFIX = 'svc_i18n_v21_';
     let currentLang = 'vi';
     const dictionaries = {};
 
@@ -27,7 +27,7 @@
 
     async function loadDict(lang) {
         if (dictionaries[lang]) return dictionaries[lang];
-        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=14';
+        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=21';
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -96,7 +96,11 @@
         document.documentElement.setAttribute('data-svc-lang', currentLang);
         try {
             localStorage.setItem(STORAGE_KEY, currentLang);
+            document.cookie = 'svc_lang=' + currentLang + ';path=/;max-age=31536000;SameSite=Lax';
         } catch (e) {}
+        document.querySelectorAll('input[name="lang"]').forEach(el => {
+            el.value = currentLang;
+        });
         if (dictionaries[currentLang]) {
             applyTranslations(dictionaries[currentLang], currentLang);
         } else {
@@ -108,12 +112,19 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         setLanguage(currentLang);
-        document.addEventListener('click', (e) => {
+        document.addEventListener('click', async (e) => {
             const btn = e.target.closest('.svc-lang-btn');
             if (!btn) return;
             const targetLang = btn.getAttribute('data-lang');
             if (targetLang && targetLang !== currentLang) {
-                setLanguage(targetLang);
+                await setLanguage(targetLang);
+                if (window.location.pathname.endsWith('/movies')) {
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.has('q') || url.searchParams.has('lang')) {
+                        url.searchParams.set('lang', targetLang);
+                        window.location.href = url.toString();
+                    }
+                }
             }
         });
     });
