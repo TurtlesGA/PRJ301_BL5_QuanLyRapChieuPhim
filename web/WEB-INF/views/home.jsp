@@ -29,6 +29,10 @@
                               data-genre-en="<c:out value='${movie.enGenre}'/>">
                             <c:out value="${movie.genre}"/>
                         </span>
+                        <span class="svc-badge svc-badge-rating">
+                            <span class="svc-star-icon" aria-hidden="true">&#9733;</span>
+                            <span>${movie.formattedAvgRating}/5 (${movie.reviewCount})</span>
+                        </span>
                     </div>
                     <p class="svc-hero-desc svc-movie-desc"
                        data-desc-vi="<c:out value='${movie.description}'/>"
@@ -116,6 +120,10 @@
                               data-genre-en="<c:out value='${movie.enGenre}'/>">
                             <c:out value="${movie.genre}"/>
                         </span>
+                        <span class="svc-badge svc-badge-rating">
+                            <span class="svc-star-icon" aria-hidden="true">&#9733;</span>
+                            <span>${movie.formattedAvgRating}/5 (${movie.reviewCount})</span>
+                        </span>
                     </div>
 
                     <p class="svc-mhero-desc svc-movie-desc"
@@ -149,6 +157,7 @@
                         <div class="svc-poster-wrap">
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                            <span class="svc-card-rating-badge"><span class="svc-star-icon" aria-hidden="true">&#9733;</span> ${m.formattedAvgRating}/5 (${m.reviewCount})</span>
                             <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
                         </div>
                         <div class="svc-movie-body">
@@ -167,8 +176,8 @@
                                 <span><fmt:formatDate value="${m.releaseDate}" pattern="dd/MM/yyyy"/></span>
                             </div>
                             <div class="svc-card-actions svc-card-actions--two">
-                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                                 <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
+                                <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                             </div>
                         </div>
                     </article>
@@ -192,6 +201,7 @@
                         <div class="svc-poster-wrap">
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                            <span class="svc-card-rating-badge"><span class="svc-star-icon" aria-hidden="true">&#9733;</span> ${m.formattedAvgRating}/5 (${m.reviewCount})</span>
                             <span class="svc-format-pill" data-i18n="home.comingSoonBadge">Sắp Chiếu</span>
                             <div class="svc-countdown-band" data-release-date="<c:out value='${m.releaseDate}'/>">
                                 <div class="svc-countdown-digits">00 : 00 : 00 : 00</div>

@@ -121,6 +121,7 @@
                             <div class="svc-poster-wrap">
                                 <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                                 <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                                <span class="svc-card-rating-badge"><span class="svc-star-icon" aria-hidden="true">&#9733;</span> ${m.formattedAvgRating}/5 (${m.reviewCount})</span>
                                 <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
                                 <c:if test="${m.status == 'COMING_SOON'}">
                                     <div class="svc-countdown-band" data-release-date="<c:out value='${m.releaseDate}'/>">
@@ -147,8 +148,8 @@
                                 <c:choose>
                                     <c:when test="${m.status == 'NOW_SHOWING'}">
                                         <div class="svc-card-actions svc-card-actions--two">
-                                            <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                                             <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
+                                            <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                                         </div>
                                     </c:when>
                                     <c:otherwise>

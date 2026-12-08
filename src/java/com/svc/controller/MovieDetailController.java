@@ -2,11 +2,13 @@ package com.svc.controller;
 
 import com.svc.dao.MovieDAO;
 import com.svc.model.Movie;
+import com.svc.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 @WebServlet(name = "MovieDetailController", urlPatterns = {"/movie-detail"})
@@ -17,6 +19,10 @@ public class MovieDetailController extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
+
         String idParam = request.getParameter("id");
         int movieId;
         try {
@@ -26,7 +32,12 @@ public class MovieDetailController extends HttpServlet {
             return;
         }
 
-        Movie movie = movieDAO.getMovieById(movieId);
+        HttpSession session = request.getSession(false);
+        User user = session != null ? (User) session.getAttribute("currentUser") : null;
+        String role = (user != null && user.getRole() != null) ? user.getRole().trim() : "";
+        boolean canSeeAllReviews = "STAFF".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
+
+        Movie movie = movieDAO.getMovieById(movieId, canSeeAllReviews);
         if (movie == null) {
             response.sendRedirect(request.getContextPath() + "/movies");
             return;

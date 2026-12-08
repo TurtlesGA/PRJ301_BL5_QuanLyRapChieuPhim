@@ -198,13 +198,43 @@ public class Movie {
         this.country = country;
     }
 
+    private double avgRating;
+    private int reviewCount;
+
+    public double getAvgRating() {
+        return avgRating;
+    }
+
+    public void setAvgRating(double avgRating) {
+        this.avgRating = avgRating;
+    }
+
+    public int getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(int reviewCount) {
+        this.reviewCount = reviewCount;
+    }
+
+    public String getFormattedAvgRating() {
+        if (reviewCount <= 0 || avgRating <= 0) {
+            return "0";
+        }
+        double rounded = Math.round(avgRating * 10.0) / 10.0;
+        if (rounded == Math.floor(rounded)) {
+            return String.valueOf((int) rounded);
+        }
+        return String.format(java.util.Locale.US, "%.1f", rounded);
+    }
+
     public String getTrailerEmbedUrl() {
         if (trailerUrl == null || trailerUrl.trim().isEmpty()) {
             return "";
         }
         String url = trailerUrl.trim();
         if (url.contains("youtube.com/embed/")) {
-            return url;
+            return appendYoutubeJsApi(url);
         }
         int vIdx = url.indexOf("v=");
         if (vIdx != -1) {
@@ -213,7 +243,7 @@ public class Movie {
             if (amp != -1) {
                 id = id.substring(0, amp);
             }
-            return "https://www.youtube.com/embed/" + id;
+            return appendYoutubeJsApi("https://www.youtube.com/embed/" + id);
         }
         if (url.contains("youtu.be/")) {
             String id = url.substring(url.lastIndexOf('/') + 1);
@@ -221,8 +251,16 @@ public class Movie {
             if (qIdx != -1) {
                 id = id.substring(0, qIdx);
             }
-            return "https://www.youtube.com/embed/" + id;
+            return appendYoutubeJsApi("https://www.youtube.com/embed/" + id);
         }
         return url;
+    }
+
+    private static String appendYoutubeJsApi(String embedUrl) {
+        if (embedUrl.contains("enablejsapi=1")) {
+            return embedUrl;
+        }
+        String sep = embedUrl.contains("?") ? "&" : "?";
+        return embedUrl + sep + "enablejsapi=1&rel=0";
     }
 }

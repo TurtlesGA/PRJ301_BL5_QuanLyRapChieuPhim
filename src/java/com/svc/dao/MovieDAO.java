@@ -32,18 +32,26 @@ public class MovieDAO {
             Map.entry("historical", List.of("Lịch Sử", "Historical"))
     );
 
-    private static final String BASE_SELECT =
-            "SELECT m.movie_id, m.title, m.english_title, m.genre, m.duration, m.release_date, m.end_date, "
-            + "m.director, m.cast, m.description, m.poster_url, m.backdrop_url, m.trailer_url, "
-            + "m.age_rating, m.formats, m.status, m.language, m.country, "
-            + "mt.title AS en_title, mt.genre AS en_genre, mt.description AS en_description "
-            + "FROM Movies m "
-            + "LEFT JOIN MovieTranslations mt ON m.movie_id = mt.movie_id AND mt.lang_code = 'en' ";
+    private static String buildBaseSelect(boolean includeStaffAdminReviews) {
+        String ratingFilter = "FROM MovieReviews mr JOIN Users u ON mr.user_id = u.user_id WHERE mr.movie_id = m.movie_id";
+        return "SELECT m.movie_id, m.title, m.english_title, m.genre, m.duration, m.release_date, m.end_date, "
+                + "m.director, m.cast, m.description, m.poster_url, m.backdrop_url, m.trailer_url, "
+                + "m.age_rating, m.formats, m.status, m.language, m.country, "
+                + "mt.title AS en_title, mt.genre AS en_genre, mt.description AS en_description, "
+                + "COALESCE((SELECT AVG(CAST(mr.rating AS FLOAT)) " + ratingFilter + "), 0) AS avg_rating, "
+                + "(SELECT COUNT(*) " + ratingFilter + ") AS review_count "
+                + "FROM Movies m "
+                + "LEFT JOIN MovieTranslations mt ON m.movie_id = mt.movie_id AND mt.lang_code = 'en' ";
+    }
 
     private final DBContext dbContext = new DBContext();
 
     public List<Movie> getMoviesByStatus(String status) {
-        String sql = BASE_SELECT + "WHERE m.status = ? ORDER BY m.release_date ASC, m.movie_id ASC";
+        return getMoviesByStatus(status, false);
+    }
+
+    public List<Movie> getMoviesByStatus(String status, boolean includeStaffAdminReviews) {
+        String sql = buildBaseSelect(includeStaffAdminReviews) + "WHERE m.status = ? ORDER BY m.release_date ASC, m.movie_id ASC";
         List<Movie> list = new ArrayList<>();
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -60,11 +68,19 @@ public class MovieDAO {
     }
 
     public List<Movie> getHeroMovies() {
-        return getMoviesByStatus("NOW_SHOWING");
+        return getHeroMovies(false);
+    }
+
+    public List<Movie> getHeroMovies(boolean includeStaffAdminReviews) {
+        return getMoviesByStatus("NOW_SHOWING", includeStaffAdminReviews);
     }
 
     public Movie getMovieById(int movieId) {
-        String sql = BASE_SELECT + "WHERE m.movie_id = ?";
+        return getMovieById(movieId, false);
+    }
+
+    public Movie getMovieById(int movieId, boolean includeStaffAdminReviews) {
+        String sql = buildBaseSelect(includeStaffAdminReviews) + "WHERE m.movie_id = ?";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, movieId);
@@ -80,10 +96,17 @@ public class MovieDAO {
     }
 
     public List<Movie> getRecommendedMovies(int excludeMovieId, int limit) {
+        return getRecommendedMovies(excludeMovieId, limit, false);
+    }
+
+    public List<Movie> getRecommendedMovies(int excludeMovieId, int limit, boolean includeStaffAdminReviews) {
+        String ratingFilter = "FROM MovieReviews mr JOIN Users u ON mr.user_id = u.user_id WHERE mr.movie_id = m.movie_id";
         String sql = "SELECT TOP (?) m.movie_id, m.title, m.english_title, m.genre, m.duration, m.release_date, m.end_date, "
                 + "m.director, m.cast, m.description, m.poster_url, m.backdrop_url, m.trailer_url, "
                 + "m.age_rating, m.formats, m.status, m.language, m.country, "
-                + "mt.title AS en_title, mt.genre AS en_genre, mt.description AS en_description "
+                + "mt.title AS en_title, mt.genre AS en_genre, mt.description AS en_description, "
+                + "COALESCE((SELECT AVG(CAST(mr.rating AS FLOAT)) " + ratingFilter + "), 0) AS avg_rating, "
+                + "(SELECT COUNT(*) " + ratingFilter + ") AS review_count "
                 + "FROM Movies m "
                 + "LEFT JOIN MovieTranslations mt ON m.movie_id = mt.movie_id AND mt.lang_code = 'en' "
                 + "WHERE m.movie_id <> ? "
@@ -160,7 +183,12 @@ public class MovieDAO {
     }
 
     public List<Movie> searchMovies(String keyword, String status, String genre, String lang) {
-        StringBuilder sql = new StringBuilder(BASE_SELECT).append("WHERE 1=1 ");
+        return searchMovies(keyword, status, genre, lang, false);
+    }
+
+    public List<Movie> searchMovies(String keyword, String status, String genre, String lang,
+                                    boolean includeStaffAdminReviews) {
+        StringBuilder sql = new StringBuilder(buildBaseSelect(includeStaffAdminReviews)).append("WHERE 1=1 ");
         List<String> params = new ArrayList<>();
 
         if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status.trim())) {
@@ -265,6 +293,8 @@ public class MovieDAO {
         m.setEnTitle(rs.getNString("en_title"));
         m.setEnGenre(rs.getNString("en_genre"));
         m.setEnDescription(rs.getNString("en_description"));
+        m.setAvgRating(rs.getDouble("avg_rating"));
+        m.setReviewCount(rs.getInt("review_count"));
         return m;
     }
 }

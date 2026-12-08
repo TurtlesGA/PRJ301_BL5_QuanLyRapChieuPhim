@@ -1,12 +1,14 @@
 package com.svc.controller;
 
 import com.svc.dao.MovieDAO;
+import com.svc.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 @WebServlet(name = "MoviesController", urlPatterns = {"/movies"})
@@ -17,6 +19,10 @@ public class MoviesController extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
+
         String status = request.getParameter("status");
         String query = request.getParameter("q");
         String genre = request.getParameter("genre");
@@ -30,8 +36,12 @@ public class MoviesController extends HttpServlet {
                 : genre.trim().toLowerCase();
 
         String normalizedQuery = normalizeQuery(query);
+        HttpSession session = request.getSession(false);
+        User user = session != null ? (User) session.getAttribute("currentUser") : null;
+        String role = (user != null && user.getRole() != null) ? user.getRole().trim() : "";
+        boolean canSeeAllReviews = "STAFF".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
 
-        request.setAttribute("movies", movieDAO.searchMovies(normalizedQuery, status, normalizedGenre, lang));
+        request.setAttribute("movies", movieDAO.searchMovies(normalizedQuery, status, normalizedGenre, lang, canSeeAllReviews));
         request.setAttribute("selectedStatus", status.toUpperCase());
         request.setAttribute("searchQuery", normalizedQuery);
         request.setAttribute("selectedGenre", normalizedGenre);

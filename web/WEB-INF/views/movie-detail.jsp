@@ -57,6 +57,10 @@
                             </c:otherwise>
                         </c:choose>
                     </span>
+                    <span class="svc-badge svc-badge-rating" id="svcDetailRatingBadge">
+                        <span class="svc-star-icon" aria-hidden="true">&#9733;</span>
+                        <span><span id="svcDetailAvgText">${movie.formattedAvgRating}</span>/5 (<span id="svcDetailCountText">${movie.reviewCount}</span>)</span>
+                    </span>
                 </div>
 
                 <div class="svc-meta-table">
@@ -118,6 +122,11 @@
                             <i class="ti ti-users"></i>
                             <span data-i18n="detail.tabCast">Diễn viên</span>
                         </button>
+                        <button type="button" class="svc-tab-btn" data-tab="reviews" role="tab">
+                            <i class="ti ti-star"></i>
+                            <span data-i18n="detail.tabReviews">Đánh giá</span>
+                            <span class="svc-tab-count" id="svcTabReviewCount">(${movie.reviewCount})</span>
+                        </button>
                     </div>
 
                     <!-- TAB 1: TRAILER -->
@@ -161,6 +170,60 @@
                             </c:forEach>
                         </div>
                     </div>
+
+                    <!-- TAB 4: ĐÁNH GIÁ & REVIEW PHIM -->
+                    <div class="svc-tab-panel" data-panel="reviews" id="svcReviewsPanel"
+                         data-movie-id="${movie.movieId}"
+                         data-logged-in="${not empty sessionScope.currentUser}">
+                        <div class="svc-review-summary">
+                            <div class="svc-review-score-pill">
+                                <span class="svc-star-icon" aria-hidden="true">&#9733;</span>
+                                <strong id="svcReviewSummaryAvg">${movie.formattedAvgRating}</strong>
+                                <span>/5</span>
+                            </div>
+                            <div class="svc-review-summary-meta">
+                                <span data-i18n="reviews.summaryLabel">Điểm đánh giá từ khán giả</span>
+                                <strong>(<span id="svcReviewSummaryCount">${movie.reviewCount}</span> <span data-i18n="reviews.countSuffix">lượt đánh giá</span>)</strong>
+                            </div>
+                        </div>
+
+                        <form class="svc-review-form" id="svcCreateReviewForm" novalidate>
+                            <div class="svc-review-form-top">
+                                <div class="svc-star-picker" id="svcCreateStarPicker" data-rating="5">
+                                    <span class="svc-star-label" data-i18n="reviews.yourRating">Đánh giá của bạn:</span>
+                                    <div class="svc-star-buttons">
+                                        <button type="button" class="svc-star-btn active" data-val="1" aria-label="1 star"><span class="svc-star-icon" aria-hidden="true">&#9733;</span></button>
+                                        <button type="button" class="svc-star-btn active" data-val="2" aria-label="2 stars"><span class="svc-star-icon" aria-hidden="true">&#9733;</span></button>
+                                        <button type="button" class="svc-star-btn active" data-val="3" aria-label="3 stars"><span class="svc-star-icon" aria-hidden="true">&#9733;</span></button>
+                                        <button type="button" class="svc-star-btn active" data-val="4" aria-label="4 stars"><span class="svc-star-icon" aria-hidden="true">&#9733;</span></button>
+                                        <button type="button" class="svc-star-btn active" data-val="5" aria-label="5 stars"><span class="svc-star-icon" aria-hidden="true">&#9733;</span></button>
+                                    </div>
+                                </div>
+
+                                <label class="svc-anon-toggle">
+                                    <input type="checkbox" id="svcReviewAnonymous">
+                                    <span data-i18n="reviews.anonymousLabel">Đăng ẩn danh (che tên)</span>
+                                </label>
+                            </div>
+
+                            <textarea class="svc-review-textarea" id="svcReviewComment" rows="3" maxlength="1000"
+                                      placeholder="Chia sẻ cảm nhận của bạn về bộ phim (tối thiểu 3 ký tự)..."
+                                      data-i18n-placeholder="reviews.commentPlaceholder"></textarea>
+
+                            <div class="svc-review-alert" id="svcReviewFormAlert" hidden></div>
+
+                            <div class="svc-review-form-foot">
+                                <span class="svc-review-char-count" id="svcReviewCharCount">0 / 1000</span>
+                                <button type="submit" class="svc-btn-primary svc-review-submit-btn" id="svcReviewSubmitBtn">
+                                    <i class="ti ti-send"></i>
+                                    <span data-i18n="reviews.submitBtn">Gửi Đánh Giá</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="svc-review-list" id="svcReviewList"></div>
+                        <nav class="svc-pagination" id="svcReviewPagination" aria-label="Reviews pagination" hidden></nav>
+                    </div>
                 </div>
             </div>
         </div>
@@ -192,5 +255,6 @@
     </button>
 </div>
 
-<script src="${pageContext.request.contextPath}/assets/js/movie-detail.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="${pageContext.request.contextPath}/assets/js/movie-detail.js?v=5"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

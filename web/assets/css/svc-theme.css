@@ -1736,6 +1736,14 @@ body.svc-suppress-card-hover .svc-poster-overlay {
     display: block;
 }
 
+.svc-tab-panel[data-panel="trailer"]:not(.active) {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 /* Trailer Embed */
 .svc-trailer-box {
     position: relative;
@@ -5060,6 +5068,411 @@ img, video, iframe {
     align-items: center;
     gap: 4px;
     white-space: nowrap;
+}
+
+/* =========================================================
+   MOVIE RATING BADGES & REVIEWS TAB
+   ========================================================= */
+.svc-badge-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(245, 183, 49, 0.16);
+    border-color: rgba(245, 183, 49, 0.45);
+    color: #fde68a;
+    font-weight: 700;
+}
+
+.svc-badge.svc-movie-genre {
+    color: #f3f4f6;
+    margin: 0;
+    font-size: 0.78rem;
+}
+
+.svc-star-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-style: normal;
+}
+
+.svc-badge-rating .svc-star-icon {
+    color: var(--svc-gold);
+    font-size: 0.95rem;
+}
+
+.svc-card-rating-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(11, 13, 19, 0.86);
+    border: 1px solid rgba(245, 183, 49, 0.45);
+    color: #f9fafb;
+    font-size: 0.74rem;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+}
+
+.svc-card-rating-badge .svc-star-icon {
+    color: var(--svc-gold);
+    font-size: 0.85rem;
+}
+
+.svc-tab-count {
+    font-size: 0.8rem;
+    color: var(--svc-gold);
+    font-weight: 700;
+}
+
+.svc-review-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(17, 21, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.svc-review-score-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(245, 183, 49, 0.16);
+    border: 1px solid rgba(245, 183, 49, 0.4);
+    color: var(--svc-gold);
+    line-height: 1;
+}
+
+.svc-review-score-pill .svc-star-icon {
+    font-size: 1.15rem;
+    color: var(--svc-gold);
+    margin-right: 2px;
+}
+
+.svc-review-score-pill strong {
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.svc-review-score-pill span {
+    font-size: 0.92rem;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+.svc-review-summary-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.88rem;
+    color: var(--svc-muted);
+}
+
+.svc-review-summary-meta strong {
+    color: #f3f4f6;
+}
+
+.svc-review-form {
+    background: rgba(17, 21, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.svc-review-form-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.svc-star-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.svc-star-label {
+    font-size: 0.88rem;
+    color: #d1d5db;
+    font-weight: 600;
+}
+
+.svc-star-buttons {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.svc-star-btn {
+    background: transparent;
+    border: none;
+    padding: 2px;
+    font-size: 1.25rem;
+    color: #4b5563;
+    cursor: pointer;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.svc-star-btn.active,
+.svc-star-btn:hover {
+    color: var(--svc-gold);
+    transform: scale(1.08);
+}
+
+.svc-anon-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.84rem;
+    color: #d1d5db;
+    cursor: pointer;
+    user-select: none;
+}
+
+.svc-anon-toggle input[type="checkbox"] {
+    accent-color: var(--svc-gold);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.svc-review-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(11, 13, 19, 0.78);
+    color: #f9fafb;
+    font-family: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 82px;
+}
+
+.svc-review-textarea:focus {
+    outline: none;
+    border-color: var(--svc-gold);
+}
+
+.svc-review-alert {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: rgba(225, 29, 72, 0.15);
+    border: 1px solid rgba(244, 63, 94, 0.5);
+    color: #fda4af;
+    font-size: 0.84rem;
+}
+
+.svc-review-form-foot {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.svc-review-char-count {
+    font-size: 0.78rem;
+    color: var(--svc-muted);
+}
+
+.svc-review-submit-btn {
+    padding: 9px 18px;
+    font-size: 0.86rem;
+}
+
+.svc-review-guest-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: rgba(17, 21, 32, 0.85);
+    border: 1px dashed rgba(245, 183, 49, 0.4);
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.svc-review-guest-box i {
+    font-size: 1.5rem;
+    color: var(--svc-gold);
+}
+
+.svc-review-guest-box p {
+    margin: 0;
+    color: #e5e7eb;
+    font-size: 0.9rem;
+}
+
+.svc-review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.svc-review-empty {
+    text-align: center;
+    padding: 36px 16px;
+    border-radius: 12px;
+    background: rgba(17, 21, 32, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--svc-muted);
+}
+
+.svc-review-empty i {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.svc-review-card {
+    background: rgba(17, 21, 32, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
+.svc-review-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.svc-review-user-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.svc-review-author {
+    font-weight: 700;
+    color: #f9fafb;
+    font-size: 0.94rem;
+}
+
+.svc-review-author.is-anon {
+    color: #cbd5e1;
+    font-style: italic;
+}
+
+.svc-review-role-tag {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--svc-gold);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.svc-review-you-tag {
+    font-size: 0.76rem;
+    color: #60a5fa;
+    font-weight: 600;
+}
+
+.svc-review-stars-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.95rem;
+}
+
+.svc-review-stars-display .is-on {
+    color: var(--svc-gold);
+}
+
+.svc-review-stars-display .is-off {
+    color: #374151;
+}
+
+.svc-review-comment-text {
+    margin: 0 0 10px;
+    color: #e5e7eb;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.svc-review-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: var(--svc-muted);
+}
+
+.svc-review-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.svc-review-act-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #d1d5db;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.svc-review-act-btn:hover {
+    border-color: var(--svc-gold);
+    color: var(--svc-gold);
+}
+
+.svc-review-act-btn.is-danger {
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fca5a5;
+}
+
+.svc-review-act-btn.is-danger:hover {
+    background: rgba(239, 68, 68, 0.14);
+}
+
+.svc-review-edit-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.svc-review-edit-actions {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
 }
 
 @media (max-width: 900px) {
