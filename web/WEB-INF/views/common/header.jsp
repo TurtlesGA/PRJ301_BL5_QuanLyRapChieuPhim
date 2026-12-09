@@ -136,6 +136,10 @@
                                     <i class="ti ti-ticket-off"></i>
                                     <span>Soát Vé Tại Rạp</span>
                                 </a>
+                                <a href="${pageContext.request.contextPath}/staff/pos" class="svc-user-nav-link">
+                                    <i class="ti ti-cash"></i>
+                                    <span>Bán Vé Tại Quầy</span>
+                                </a>
                             </c:if>
                             <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
                                 <i class="ti ti-logout"></i>
@@ -270,6 +274,10 @@
                         <a href="${pageContext.request.contextPath}/staff/checkin" class="svc-mobile-link">
                             <i class="ti ti-ticket-off"></i>
                             <span>Soát Vé Tại Rạp</span>
+                        </a>
+                        <a href="${pageContext.request.contextPath}/staff/pos" class="svc-mobile-link">
+                            <i class="ti ti-cash"></i>
+                            <span>Bán Vé Tại Quầy</span>
                         </a>
                     </c:if>
                     <button type="button" class="svc-logout-btn svc-mobile-logout-btn" id="svcMobileLogoutBtn">
