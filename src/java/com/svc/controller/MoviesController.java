@@ -1,6 +1,7 @@
 package com.svc.controller;
 
 import com.svc.dao.MovieDAO;
+import com.svc.dao.WatchlistDAO;
 import com.svc.model.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -15,6 +16,7 @@ import java.io.IOException;
 public class MoviesController extends HttpServlet {
 
     private final MovieDAO movieDAO = new MovieDAO();
+    private final WatchlistDAO watchlistDAO = new WatchlistDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -26,6 +28,7 @@ public class MoviesController extends HttpServlet {
         String status = request.getParameter("status");
         String query = request.getParameter("q");
         String genre = request.getParameter("genre");
+        String ageRating = request.getParameter("ageRating");
         String lang = resolveLanguage(request);
 
         if (status == null || status.trim().isEmpty()) {
@@ -34,6 +37,7 @@ public class MoviesController extends HttpServlet {
         String normalizedGenre = (genre == null || genre.trim().isEmpty() || "ALL".equalsIgnoreCase(genre.trim()))
                 ? ""
                 : genre.trim().toLowerCase();
+        String normalizedAgeRating = normalizeAgeRating(ageRating);
 
         String normalizedQuery = normalizeQuery(query);
         HttpSession session = request.getSession(false);
@@ -41,10 +45,15 @@ public class MoviesController extends HttpServlet {
         String role = (user != null && user.getRole() != null) ? user.getRole().trim() : "";
         boolean canSeeAllReviews = "STAFF".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
 
-        request.setAttribute("movies", movieDAO.searchMovies(normalizedQuery, status, normalizedGenre, lang, canSeeAllReviews));
+        request.setAttribute("movies", movieDAO.searchMovies(
+                normalizedQuery, status, normalizedGenre, normalizedAgeRating, lang, canSeeAllReviews));
         request.setAttribute("selectedStatus", status.toUpperCase());
         request.setAttribute("searchQuery", normalizedQuery);
         request.setAttribute("selectedGenre", normalizedGenre);
+        request.setAttribute("selectedAgeRating", normalizedAgeRating);
+        if (user != null) {
+            request.setAttribute("watchlistIds", watchlistDAO.getWatchlistMovieIds(user.getUserId()));
+        }
         request.getRequestDispatcher("/WEB-INF/views/movies.jsp").forward(request, response);
     }
 
@@ -63,6 +72,17 @@ public class MoviesController extends HttpServlet {
             }
         }
         return "vi";
+    }
+
+    private static String normalizeAgeRating(String ageRating) {
+        if (ageRating == null) {
+            return "";
+        }
+        String upper = ageRating.trim().toUpperCase();
+        return ("P".equals(upper) || "K".equals(upper) || "T13".equals(upper)
+                || "T16".equals(upper) || "T18".equals(upper))
+                ? upper
+                : "";
     }
 
     private static String normalizeQuery(String query) {

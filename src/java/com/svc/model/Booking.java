@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Time;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public class Booking {
 
@@ -27,6 +29,7 @@ public class Booking {
     private BigDecimal ticketTotal;
     private BigDecimal comboTotal;
     private String comboSummary;
+    private int comboCount;
 
     public int getBookingId() {
         return bookingId;
@@ -180,6 +183,14 @@ public class Booking {
         this.comboSummary = comboSummary;
     }
 
+    public int getComboCount() {
+        return comboCount;
+    }
+
+    public void setComboCount(int comboCount) {
+        this.comboCount = comboCount;
+    }
+
     public String getFormattedStartTime() {
         if (startTime == null) {
             return "";
@@ -190,6 +201,20 @@ public class Booking {
 
     public long getExpiresAtMs() {
         return bookingTime != null ? bookingTime.getTime() + 600_000L : 0L;
+    }
+
+    public boolean isCancellable() {
+        if ("PENDING".equalsIgnoreCase(paymentStatus)) {
+            return true;
+        }
+        if ("PAID".equalsIgnoreCase(paymentStatus) && showDate != null && startTime != null) {
+            long startMs = LocalDateTime.of(showDate.toLocalDate(), startTime.toLocalTime())
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli();
+            return (startMs - System.currentTimeMillis()) >= 30L * 60L * 1000L;
+        }
+        return false;
     }
 
     public String[] getSeatList() {

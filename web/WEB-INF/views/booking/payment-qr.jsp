@@ -27,7 +27,7 @@
                             </strong>
                         </div>
                         <div>
-                            <span class="svc-checkout-label" data-i18n="booking.seatsLabel">Ghế</span>
+                            <span class="svc-checkout-label" data-i18n="${booking.ticketCount == 1 ? 'booking.seatLabel' : 'booking.seatsLabel'}">Ghế</span>
                             <strong><c:out value="${booking.seatLabels}"/></strong>
                         </div>
                         <div>
@@ -36,7 +36,7 @@
                         </div>
                         <div>
                             <span class="svc-checkout-label" data-i18n="booking.roomLabel">Phòng chiếu</span>
-                            <strong><c:out value="${booking.roomName}"/></strong>
+                            <strong class="svc-room-name"><c:out value="${booking.roomName}"/></strong>
                         </div>
                     </div>
                 </section>
@@ -54,7 +54,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td><span data-i18n="booking.seatsLabel">Ghế</span> (<c:out value="${booking.seatLabels}"/>)</td>
+                                <td><span data-i18n="${booking.ticketCount == 1 ? 'booking.seatLabel' : 'booking.seatsLabel'}">Ghế</span> (<c:out value="${booking.seatLabels}"/>)</td>
                                 <td><c:out value="${booking.ticketCount}"/></td>
                                 <td style="color: var(--svc-gold); font-weight: 700;">
                                     <fmt:formatNumber value="${booking.ticketTotal}" type="number" groupingUsed="true"/>đ
@@ -63,7 +63,7 @@
                             <c:if test="${not empty booking.comboSummary}">
                                 <tr>
                                     <td><span data-i18n="booking.comboSummaryLabel">Bắp nước:</span> <c:out value="${booking.comboSummary}"/></td>
-                                    <td>--</td>
+                                    <td><c:out value="${booking.comboCount}"/></td>
                                     <td style="color: var(--svc-gold); font-weight: 700;">
                                         <fmt:formatNumber value="${booking.comboTotal}" type="number" groupingUsed="true"/>đ
                                     </td>
@@ -80,6 +80,20 @@
                 <div class="svc-qr-method-tag">
                     <i class="ti ti-qrcode"></i>
                     <span data-i18n="booking.qrTitle">Quét mã thanh toán</span>
+                    <c:choose>
+                        <c:when test="${booking.paymentMethod == 'VietQR'}">
+                            <span class="svc-pm-logo-box svc-pm-logo-box--sm"><img src="${pageContext.request.contextPath}/assets/images/payment/vietqr.png" alt="VietQR" class="svc-pm-logo-img"></span>
+                        </c:when>
+                        <c:when test="${booking.paymentMethod == 'VNPAY'}">
+                            <span class="svc-pm-logo-box svc-pm-logo-box--sm"><img src="${pageContext.request.contextPath}/assets/images/payment/vnpay.png" alt="VNPAY" class="svc-pm-logo-img"></span>
+                        </c:when>
+                        <c:when test="${booking.paymentMethod == 'Viettel Money'}">
+                            <span class="svc-pm-logo-box svc-pm-logo-box--sm"><img src="${pageContext.request.contextPath}/assets/images/payment/viettel-money.png" alt="Viettel Money" class="svc-pm-logo-img"></span>
+                        </c:when>
+                        <c:when test="${booking.paymentMethod == 'MoMo'}">
+                            <span class="svc-pm-logo-box svc-pm-logo-box--sm"><img src="${pageContext.request.contextPath}/assets/images/payment/momo.webp" alt="MoMo" class="svc-pm-logo-img"></span>
+                        </c:when>
+                    </c:choose>
                     <strong><c:out value="${booking.paymentMethod}"/></strong>
                 </div>
 

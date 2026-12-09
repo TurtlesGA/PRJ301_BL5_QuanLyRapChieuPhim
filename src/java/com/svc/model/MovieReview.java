@@ -87,11 +87,39 @@ public class MovieReview {
         this.createdAt = createdAt;
     }
 
+    private int likeCount;
+    private boolean likedByMe;
+    private boolean verifiedViewer;
+
     public Timestamp getUpdatedAt() {
         return updatedAt;
     }
 
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public int getLikeCount() {
+        return likeCount;
+    }
+
+    public void setLikeCount(int likeCount) {
+        this.likeCount = likeCount;
+    }
+
+    public boolean isLikedByMe() {
+        return likedByMe;
+    }
+
+    public void setLikedByMe(boolean likedByMe) {
+        this.likedByMe = likedByMe;
+    }
+
+    public boolean isVerifiedViewer() {
+        return verifiedViewer;
+    }
+
+    public void setVerifiedViewer(boolean verifiedViewer) {
+        this.verifiedViewer = verifiedViewer;
     }
 }

@@ -96,15 +96,21 @@
 
                 <div class="svc-detail-actions">
                     <button type="button" class="svc-btn-primary" id="svcWatchTrailerBtn">
-                        <i class="ti ti-player-play-filled"></i>
+                        <i class="ti ti-player-play"></i>
                         <span data-i18n="detail.watchTrailer">Xem Trailer</span>
                     </button>
                     <c:if test="${movie.status == 'NOW_SHOWING'}">
-                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}" class="svc-btn-ghost">
+                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}"
+                           class="svc-btn-ghost" data-age-rating="${movie.ageRating}">
                             <i class="ti ti-ticket"></i>
                             <span data-i18n="nav.buyTicket">Mua Vé Ngay</span>
                         </a>
                     </c:if>
+                    <button type="button" class="svc-btn-ghost svc-watchlist-btn ${inWatchlist ? 'is-saved' : ''}"
+                            data-movie-id="${movie.movieId}" aria-pressed="${inWatchlist}">
+                        <span class="svc-heart-icon" aria-hidden="true">${inWatchlist ? '&#9829;' : '&#9825;'}</span>
+                        <span data-i18n="watchlist.toggleBtn">Quan tâm</span>
+                    </button>
                 </div>
 
                 <!-- NAVIGATION TABS: TRAILER | GALLERY | DIỄN VIÊN -->
@@ -256,5 +262,5 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="${pageContext.request.contextPath}/assets/js/movie-detail.js?v=5"></script>
+<script src="${pageContext.request.contextPath}/assets/js/movie-detail.js?v=8"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

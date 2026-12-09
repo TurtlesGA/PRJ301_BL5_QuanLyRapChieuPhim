@@ -74,17 +74,6 @@
         </details>
     </div>
 
-    <!-- 4. THẺ QUÀ TẶNG -->
-    <div class="svc-faq-group">
-        <h2 class="svc-info-section-h2">Thẻ Quà Tặng</h2>
-        <details class="svc-faq-item">
-            <summary>Thẻ Quà Tặng SVC &amp; SVC eGift là gì và thời hạn sử dụng?</summary>
-            <div class="svc-faq-body">
-                <p>Thẻ Quà Tặng vật lý (mệnh giá từ 100.000đ) và SVC eGift trực tuyến (100.000đ – 1.000.000đ) dùng để đổi vé xem phim hoặc bắp nước tại toàn bộ cụm rạp SVC. Thời hạn sử dụng <strong>12 tháng</strong> kể từ ngày kích hoạt và có thể nạp thêm tối thiểu 50.000đ để gia hạn thêm 1 năm.</p>
-            </div>
-        </details>
-    </div>
-
     <!-- 5. CHƯƠNG TRÌNH THÀNH VIÊN -->
     <div class="svc-faq-group">
         <h2 class="svc-info-section-h2">Chương Trình Thành Viên</h2>
@@ -139,7 +128,7 @@
         <details class="svc-faq-item">
             <summary>Tổng chi tiêu và chính sách nâng hạng thẻ SVC được tính như thế nào?</summary>
             <div class="svc-faq-body">
-                <p>Tổng chi tiêu và Tổng số vé nguyên giá được tính theo năm dương lịch (01/01 – 31/12) để xét nâng hạng thẻ cho năm tiếp theo. Giao dịch mua voucher, thẻ quà tặng, thanh toán 100% bằng điểm hoặc qua bên thứ 3 không được tích lũy chi tiêu.</p>
+                <p>Tổng chi tiêu và Tổng số vé nguyên giá được tính theo năm dương lịch (01/01 – 31/12) để xét nâng hạng thẻ cho năm tiếp theo. Giao dịch mua voucher, thanh toán 100% bằng điểm hoặc qua bên thứ 3 không được tích lũy chi tiêu.</p>
             </div>
         </details>
     </div>
@@ -240,17 +229,6 @@
         </details>
     </div>
 
-    <!-- 4. GIFT CARDS -->
-    <div class="svc-faq-group">
-        <h2 class="svc-info-section-h2">Gift Cards</h2>
-        <details class="svc-faq-item">
-            <summary>What are SVC Gift Cards &amp; SVC eGifts and how long are they valid?</summary>
-            <div class="svc-faq-body">
-                <p>Physical Gift Cards (denominations from 100,000 VND) and digital SVC eGifts (100,000 VND – 1,000,000 VND) are used to redeem movie tickets or concessions across all SVC Cinemas. Validity is <strong>12 months</strong> from activation, and topping up at least 50,000 VND extends validity by 1 year.</p>
-            </div>
-        </details>
-    </div>
-
     <!-- 5. MEMBERSHIP PROGRAM -->
     <div class="svc-faq-group">
         <h2 class="svc-info-section-h2">Membership Program</h2>
@@ -305,7 +283,7 @@
         <details class="svc-faq-item">
             <summary>How are total spending and SVC tier upgrades calculated?</summary>
             <div class="svc-faq-body">
-                <p>Total spending and total full-price tickets are calculated per calendar year (Jan 1 – Dec 31) to determine tier upgrades for the following year. Purchases of vouchers, gift cards, 100% point redemptions, or third-party transactions do not count toward spending accumulation.</p>
+                <p>Total spending and total full-price tickets are calculated per calendar year (Jan 1 – Dec 31) to determine tier upgrades for the following year. Purchases of vouchers, 100% point redemptions, or third-party transactions do not count toward spending accumulation.</p>
             </div>
         </details>
     </div>

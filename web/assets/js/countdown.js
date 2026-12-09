@@ -50,4 +50,38 @@
         tick();
         setInterval(tick, 1000);
     });
+
+    window.SVCCountdown = {
+        startTimer: function (clockEl, defaultSeconds, onExpire) {
+            if (!clockEl) return;
+            const expiresAttr = Number(clockEl.getAttribute('data-expires-at') || 0);
+            const targetMs = expiresAttr > 0 ? expiresAttr : (Date.now() + (defaultSeconds || 600) * 1000);
+
+            function getRemaining() {
+                return Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+            }
+
+            function render(rem) {
+                clockEl.textContent = pad2(Math.floor(rem / 60)) + ':' + pad2(rem % 60);
+            }
+
+            const firstRem = getRemaining();
+            render(firstRem);
+            if (firstRem <= 0) {
+                if (typeof onExpire === 'function') onExpire();
+                return;
+            }
+
+            const timer = setInterval(function () {
+                const rem = getRemaining();
+                if (rem <= 0) {
+                    clearInterval(timer);
+                    clockEl.textContent = '00:00';
+                    if (typeof onExpire === 'function') onExpire();
+                    return;
+                }
+                render(rem);
+            }, 1000);
+        }
+    };
 })();

@@ -1,6 +1,7 @@
 package com.svc.controller;
 
 import com.svc.dao.MovieDAO;
+import com.svc.dao.WatchlistDAO;
 import com.svc.model.Movie;
 import com.svc.model.User;
 import jakarta.servlet.ServletException;
@@ -15,6 +16,7 @@ import java.io.IOException;
 public class MovieDetailController extends HttpServlet {
 
     private final MovieDAO movieDAO = new MovieDAO();
+    private final WatchlistDAO watchlistDAO = new WatchlistDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -46,6 +48,9 @@ public class MovieDetailController extends HttpServlet {
         request.setAttribute("movie", movie);
         request.setAttribute("castList", movieDAO.getCastByMovieId(movieId));
         request.setAttribute("galleryList", movieDAO.getGalleryByMovieId(movieId));
+        if (user != null) {
+            request.setAttribute("inWatchlist", watchlistDAO.getWatchlistMovieIds(user.getUserId()).contains(movieId));
+        }
         request.getRequestDispatcher("/WEB-INF/views/movie-detail.jsp").forward(request, response);
     }
 }

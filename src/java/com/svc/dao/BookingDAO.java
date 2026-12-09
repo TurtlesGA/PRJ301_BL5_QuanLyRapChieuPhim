@@ -2,13 +2,18 @@ package com.svc.dao;
 
 import com.svc.context.DBContext;
 import com.svc.model.Booking;
+import com.svc.service.PricingService;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Time;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,6 +29,7 @@ public class BookingDAO {
             + "m.title AS movie_title, COALESCE(mt.title, m.english_title, m.title) AS movie_en_title, "
             + "r.room_name, r.room_type, s.show_date, s.start_time, "
             + "(SELECT COUNT(*) FROM Tickets t WHERE t.booking_id = b.booking_id) AS ticket_count, "
+            + "COALESCE((SELECT SUM(bc.quantity) FROM BookingCombos bc WHERE bc.booking_id = b.booking_id), 0) AS combo_count, "
             + "COALESCE((SELECT SUM(t.price) FROM Tickets t WHERE t.booking_id = b.booking_id), 0) AS ticket_total, "
             + "COALESCE((SELECT SUM(bc.subtotal) FROM BookingCombos bc WHERE bc.booking_id = b.booking_id), 0) AS combo_total, "
             + "(SELECT STRING_AGG(CONCAT(c.combo_name, N' x', bc.quantity), N', ') "
@@ -42,23 +48,109 @@ public class BookingDAO {
     private final DBContext dbContext = new DBContext();
 
     public void expireStalePendingBookings() {
-        String sql = "UPDATE Bookings SET payment_status = 'CANCELLED' "
+        String expireBookingsSql = "UPDATE Bookings SET payment_status = 'CANCELLED' "
                 + "WHERE payment_status = 'PENDING' AND DATEDIFF(SECOND, booking_time, GETDATE()) >= 600";
-        try (Connection conn = dbContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.executeUpdate();
+        String expireComboOrdersSql = "UPDATE ComboOrders SET payment_status = 'CANCELLED' "
+                + "WHERE payment_status = 'PENDING' AND DATEDIFF(SECOND, created_at, GETDATE()) >= 600";
+        String expireLocksSql = "DELETE FROM SeatLocks WHERE expires_at <= GETDATE()";
+        try (Connection conn = dbContext.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(expireBookingsSql)) {
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement(expireComboOrdersSql)) {
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement(expireLocksSql)) {
+                ps.executeUpdate();
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    public static class ReviewEligibility {
+        public static final String ELIGIBLE = "ELIGIBLE";
+        public static final String WAITING_SHOWTIME = "WAITING_SHOWTIME";
+        public static final String NO_TICKET = "NO_TICKET";
+
+        private final String status;
+        private final String eligibleAfter;
+
+        public ReviewEligibility(String status, String eligibleAfter) {
+            this.status = status;
+            this.eligibleAfter = eligibleAfter != null ? eligibleAfter : "";
+        }
+
+        public String getStatus() {
+            return status;
+        }
+
+        public String getEligibleAfter() {
+            return eligibleAfter;
+        }
+    }
+
+    public ReviewEligibility checkReviewEligibility(int userId, int movieId) {
+        if (userId <= 0 || movieId <= 0) {
+            return new ReviewEligibility(ReviewEligibility.NO_TICKET, "");
+        }
+        String endedSql = "SELECT COUNT(*) FROM Bookings b "
+                + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
+                + "WHERE b.user_id = ? AND s.movie_id = ? AND b.payment_status = 'PAID' "
+                + "AND DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS TIME), s.end_time), CAST(s.show_date AS DATETIME)) <= GETDATE()";
+        String nextSql = "SELECT TOP 1 s.show_date, s.end_time FROM Bookings b "
+                + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
+                + "WHERE b.user_id = ? AND s.movie_id = ? AND b.payment_status = 'PAID' "
+                + "ORDER BY s.show_date ASC, s.end_time ASC";
+        try (Connection conn = dbContext.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(endedSql)) {
+                ps.setInt(1, userId);
+                ps.setInt(2, movieId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        return new ReviewEligibility(ReviewEligibility.ELIGIBLE, "");
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(nextSql)) {
+                ps.setInt(1, userId);
+                ps.setInt(2, movieId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        Date showDate = rs.getDate("show_date");
+                        Time endTime = rs.getTime("end_time");
+                        String formatted = "";
+                        if (showDate != null && endTime != null) {
+                            LocalDateTime ldt = LocalDateTime.of(showDate.toLocalDate(), endTime.toLocalTime());
+                            formatted = ldt.format(DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy"));
+                        }
+                        return new ReviewEligibility(ReviewEligibility.WAITING_SHOWTIME, formatted);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return new ReviewEligibility(ReviewEligibility.NO_TICKET, "");
+    }
+
+    public boolean hasUserPaidForMovie(int userId, int movieId) {
+        return ReviewEligibility.ELIGIBLE.equals(checkReviewEligibility(userId, movieId).getStatus());
+    }
+
     public Booking createPendingBooking(int userId, int showtimeId, List<Integer> seatIds, String paymentMethod)
             throws SQLException, ClassNotFoundException {
-        return createPendingBooking(userId, showtimeId, seatIds, Collections.emptyMap(), paymentMethod);
+        return createPendingBooking(userId, showtimeId, seatIds, Collections.emptyMap(), paymentMethod, null);
     }
 
     public Booking createPendingBooking(int userId, int showtimeId, List<Integer> seatIds,
             Map<Integer, Integer> comboQtyMap, String paymentMethod)
+            throws SQLException, ClassNotFoundException {
+        return createPendingBooking(userId, showtimeId, seatIds, comboQtyMap, paymentMethod, null);
+    }
+
+    public Booking createPendingBooking(int userId, int showtimeId, List<Integer> seatIds,
+            Map<Integer, Integer> comboQtyMap, String paymentMethod, PricingService.PricingBreakdown pricing)
             throws SQLException, ClassNotFoundException {
         if (seatIds == null || seatIds.isEmpty()) {
             return null;
@@ -69,6 +161,9 @@ public class BookingDAO {
                 + "JOIN Bookings b ON t.booking_id = b.booking_id "
                 + "WHERE b.showtime_id = ? AND b.payment_status IN ('PAID', 'PENDING') "
                 + "AND t.seat_id IN (" + placeholders + ")";
+        String lockConflictSql = "SELECT COUNT(*) FROM SeatLocks "
+                + "WHERE showtime_id = ? AND user_id <> ? AND expires_at > GETDATE() "
+                + "AND seat_id IN (" + placeholders + ")";
 
         String priceSql = "SELECT s.base_price, se.seat_id, se.price_modifier "
                 + "FROM Showtimes s "
@@ -97,6 +192,20 @@ public class BookingDAO {
                     }
                 }
 
+                try (PreparedStatement psLockConflict = conn.prepareStatement(lockConflictSql)) {
+                    psLockConflict.setInt(1, showtimeId);
+                    psLockConflict.setInt(2, userId);
+                    for (int i = 0; i < seatIds.size(); i++) {
+                        psLockConflict.setInt(i + 3, seatIds.get(i));
+                    }
+                    try (ResultSet rs = psLockConflict.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return null;
+                        }
+                    }
+                }
+
                 List<Integer> ticketSeatIds = new ArrayList<>();
                 List<BigDecimal> ticketPrices = new ArrayList<>();
                 BigDecimal totalAmount = BigDecimal.ZERO;
@@ -110,7 +219,9 @@ public class BookingDAO {
                         while (rs.next()) {
                             BigDecimal base = rs.getBigDecimal("base_price");
                             BigDecimal mod = rs.getBigDecimal("price_modifier");
-                            BigDecimal unitPrice = base.add(mod != null ? mod : BigDecimal.ZERO);
+                            BigDecimal unitPrice = pricing != null
+                                    ? pricing.computeSeatPrice(base, mod)
+                                    : base.add(mod != null ? mod : BigDecimal.ZERO);
                             ticketSeatIds.add(rs.getInt("seat_id"));
                             ticketPrices.add(unitPrice);
                             totalAmount = totalAmount.add(unitPrice);
@@ -197,6 +308,13 @@ public class BookingDAO {
                     }
                 }
 
+                try (PreparedStatement psDelLocks = conn.prepareStatement(
+                        "DELETE FROM SeatLocks WHERE showtime_id = ? AND user_id = ?")) {
+                    psDelLocks.setInt(1, showtimeId);
+                    psDelLocks.setInt(2, userId);
+                    psDelLocks.executeUpdate();
+                }
+
                 conn.commit();
                 return getBookingByCode(bookingCode, userId);
             } catch (SQLException ex) {
@@ -208,15 +326,46 @@ public class BookingDAO {
         }
     }
 
+    public int getMovieIdByBookingCode(String bookingCode, int userId) {
+        if (bookingCode == null || bookingCode.trim().isEmpty()) {
+            return -1;
+        }
+        String sql = "SELECT s.movie_id FROM Bookings b "
+                + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
+                + "WHERE b.booking_code = ? AND b.user_id = ?";
+        try (Connection conn = dbContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, bookingCode.trim());
+            ps.setInt(2, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("movie_id");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
+
     public boolean updateBookingStatus(String bookingCode, int userId, String newStatus) {
         if (bookingCode == null || (!"PAID".equals(newStatus) && !"CANCELLED".equals(newStatus))) {
             return false;
         }
-        String statusCondition = "PAID".equals(newStatus)
-                ? "payment_status = 'PENDING'"
-                : "payment_status IN ('PENDING', 'PAID')";
-        String sql = "UPDATE Bookings SET payment_status = ? "
-                + "WHERE booking_code = ? AND user_id = ? AND " + statusCondition;
+        String sql;
+        if ("PAID".equals(newStatus)) {
+            sql = "UPDATE Bookings SET payment_status = ? "
+                    + "WHERE booking_code = ? AND user_id = ? AND payment_status = 'PENDING'";
+        } else {
+            sql = "UPDATE b SET b.payment_status = ? "
+                    + "FROM Bookings b "
+                    + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
+                    + "WHERE b.booking_code = ? AND b.user_id = ? "
+                    + "AND (b.payment_status = 'PENDING' "
+                    + "     OR (b.payment_status = 'PAID' "
+                    + "         AND DATEDIFF(MINUTE, GETDATE(), "
+                    + "             DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS TIME), s.start_time), CAST(s.show_date AS DATETIME))) >= 30))";
+        }
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, newStatus);
@@ -285,6 +434,7 @@ public class BookingDAO {
         bk.setShowDate(rs.getDate("show_date"));
         bk.setStartTime(rs.getTime("start_time"));
         bk.setTicketCount(rs.getInt("ticket_count"));
+        bk.setComboCount(rs.getInt("combo_count"));
         bk.setTicketTotal(rs.getBigDecimal("ticket_total"));
         bk.setComboTotal(rs.getBigDecimal("combo_total"));
         bk.setComboSummary(rs.getNString("combo_summary"));

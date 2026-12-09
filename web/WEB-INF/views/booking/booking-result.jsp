@@ -46,10 +46,10 @@
                 </div>
                 <div class="svc-cost-row">
                     <span data-i18n="booking.roomLabel">Phòng chiếu</span>
-                    <strong><c:out value="${booking.roomName}"/></strong>
+                    <strong class="svc-room-name"><c:out value="${booking.roomName}"/></strong>
                 </div>
                 <div class="svc-cost-row">
-                    <span data-i18n="booking.seatsLabel">Ghế</span>
+                    <span data-i18n="${booking.ticketCount == 1 ? 'booking.seatLabel' : 'booking.seatsLabel'}">Ghế</span>
                     <strong><c:out value="${booking.seatLabels}"/></strong>
                 </div>
                 <c:if test="${not empty booking.comboSummary}">
@@ -67,8 +67,15 @@
             </div>
 
             <div class="svc-result-actions">
-                <a href="${pageContext.request.contextPath}/account?tab=transactions" class="svc-btn-primary" data-i18n="booking.viewHistoryBtn">
-                    Xem Lịch Sử Giao Dịch
+                <c:if test="${booking.paymentStatus == 'PAID'}">
+                    <a href="${pageContext.request.contextPath}/booking/ticket-pdf?code=${booking.bookingCode}"
+                       target="_blank" class="svc-btn-red">
+                        <i class="ti ti-file-type-pdf"></i>
+                        <span data-i18n="booking.downloadPdfBtn">Tải vé PDF</span>
+                    </a>
+                </c:if>
+                <a href="${pageContext.request.contextPath}/account?tab=tickets" class="svc-btn-primary" data-i18n="tickets.viewMyTicketsBtn">
+                    Xem Vé Của Tôi
                 </a>
                 <a href="${pageContext.request.contextPath}/StarlightViewCinemaPRJ301" class="svc-btn-ghost" data-i18n="booking.backHomeBtn">
                     Về Trang Chủ

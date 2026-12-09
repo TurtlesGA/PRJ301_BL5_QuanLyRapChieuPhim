@@ -188,12 +188,22 @@ public class MovieDAO {
 
     public List<Movie> searchMovies(String keyword, String status, String genre, String lang,
                                     boolean includeStaffAdminReviews) {
+        return searchMovies(keyword, status, genre, null, lang, includeStaffAdminReviews);
+    }
+
+    public List<Movie> searchMovies(String keyword, String status, String genre, String ageRating, String lang,
+                                    boolean includeStaffAdminReviews) {
         StringBuilder sql = new StringBuilder(buildBaseSelect(includeStaffAdminReviews)).append("WHERE 1=1 ");
         List<String> params = new ArrayList<>();
 
         if (status != null && !status.trim().isEmpty() && !"ALL".equalsIgnoreCase(status.trim())) {
             sql.append("AND m.status = ? ");
             params.add(status.trim());
+        }
+
+        if (ageRating != null && !ageRating.trim().isEmpty() && !"ALL".equalsIgnoreCase(ageRating.trim())) {
+            sql.append("AND UPPER(LTRIM(RTRIM(m.age_rating))) = ? ");
+            params.add(ageRating.trim().toUpperCase());
         }
 
         String cleanKeyword = sanitizeKeyword(keyword);

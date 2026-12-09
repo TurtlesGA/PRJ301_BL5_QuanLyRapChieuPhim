@@ -19,6 +19,9 @@
                     <a href="${pageContext.request.contextPath}/account?tab=tickets"
                        class="svc-info-nav-link ${activeAccountTab == 'tickets' ? 'active' : ''}"
                        data-i18n="nav.myTickets">Vé Của Tôi</a>
+                    <a href="${pageContext.request.contextPath}/account?tab=watchlist"
+                       class="svc-info-nav-link ${activeAccountTab == 'watchlist' ? 'active' : ''}"
+                       data-i18n="nav.watchlist">Phim Quan Tâm</a>
                     <a href="${pageContext.request.contextPath}/account?tab=transactions"
                        class="svc-info-nav-link ${activeAccountTab == 'transactions' ? 'active' : ''}"
                        data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</a>
@@ -34,8 +37,28 @@
                             <h1 class="svc-info-title" data-i18n="tickets.pageTitle">Lịch Sử Đặt Vé Của Bạn</h1>
                         </header>
 
+                        <div class="svc-tx-filters">
+                            <a href="${pageContext.request.contextPath}/account?tab=tickets&status=ALL&page=1"
+                               class="svc-tx-filter-btn ${ticketStatus == 'ALL' ? 'active' : ''}"
+                               style="text-decoration: none;" data-i18n="tickets.filterAll">Tất cả</a>
+                            <a href="${pageContext.request.contextPath}/account?tab=tickets&status=PENDING&page=1"
+                               class="svc-tx-filter-btn ${ticketStatus == 'PENDING' ? 'active' : ''}"
+                               style="text-decoration: none;">
+                                <span data-i18n="tickets.filterPending">Chờ thanh toán</span>
+                                <c:if test="${pendingTicketCount > 0}">
+                                    <span class="svc-pending-pill">${pendingTicketCount}</span>
+                                </c:if>
+                            </a>
+                            <a href="${pageContext.request.contextPath}/account?tab=tickets&status=PAID&page=1"
+                               class="svc-tx-filter-btn ${ticketStatus == 'PAID' ? 'active' : ''}"
+                               style="text-decoration: none;" data-i18n="tickets.filterPaid">Đã thanh toán</a>
+                            <a href="${pageContext.request.contextPath}/account?tab=tickets&status=CANCELLED&page=1"
+                               class="svc-tx-filter-btn ${ticketStatus == 'CANCELLED' ? 'active' : ''}"
+                               style="text-decoration: none;" data-i18n="tickets.filterCancelled">Đã hủy</a>
+                        </div>
+
                         <c:choose>
-                            <c:when test="${empty myBookings}">
+                            <c:when test="${empty myBookings and empty myComboOrders}">
                                 <div class="svc-tx-empty">
                                     <i class="ti ti-ticket-off" style="font-size: 2.2rem; color: var(--svc-muted);"></i>
                                     <h3 data-i18n="tickets.emptyTitle">Bạn chưa có vé nào</h3>
@@ -43,6 +66,7 @@
                                 </div>
                             </c:when>
                             <c:otherwise>
+                                <c:if test="${not empty myBookings}">
                                 <div class="svc-ticket-grid">
                                     <c:forEach var="bk" items="${myBookings}">
                                         <article class="svc-ticket-card">
@@ -58,7 +82,7 @@
                                                             <a href="${pageContext.request.contextPath}/booking/qr?code=${bk.bookingCode}"
                                                                class="svc-ticket-pay-btn" data-i18n="tickets.payBtn">Thanh Toán</a>
                                                             <form action="${pageContext.request.contextPath}/booking/cancel" method="post"
-                                                                  class="svc-cancel-ticket-form" data-booking-code="<c:out value='${bk.bookingCode}'/>" style="display: inline;">
+                                                                  class="svc-cancel-ticket-form" data-booking-code="<c:out value='${bk.bookingCode}'/>">
                                                                 <input type="hidden" name="bookingCode" value="<c:out value='${bk.bookingCode}'/>">
                                                                 <input type="hidden" name="redirect" value="tickets">
                                                                 <input type="hidden" name="page" value="${ticketPage}">
@@ -67,13 +91,17 @@
                                                         </c:when>
                                                         <c:when test="${bk.paymentStatus == 'PAID'}">
                                                             <span class="svc-tx-status svc-tx-status--paid" data-i18n="tickets.statusPaid">Đã thanh toán</span>
-                                                            <form action="${pageContext.request.contextPath}/booking/cancel" method="post"
-                                                                  class="svc-cancel-ticket-form" data-booking-code="<c:out value='${bk.bookingCode}'/>" style="display: inline;">
-                                                                <input type="hidden" name="bookingCode" value="<c:out value='${bk.bookingCode}'/>">
-                                                                <input type="hidden" name="redirect" value="tickets">
-                                                                <input type="hidden" name="page" value="${ticketPage}">
-                                                                <button type="submit" class="svc-ticket-cancel-btn" data-i18n="tickets.cancelBtn">Hủy Vé</button>
-                                                            </form>
+                                                            <a href="${pageContext.request.contextPath}/booking/ticket-pdf?code=${bk.bookingCode}"
+                                                               target="_blank" class="svc-ticket-pdf-btn" data-i18n="booking.downloadPdfBtn">Tải vé PDF</a>
+                                                            <c:if test="${bk.cancellable}">
+                                                                <form action="${pageContext.request.contextPath}/booking/cancel" method="post"
+                                                                      class="svc-cancel-ticket-form" data-booking-code="<c:out value='${bk.bookingCode}'/>">
+                                                                    <input type="hidden" name="bookingCode" value="<c:out value='${bk.bookingCode}'/>">
+                                                                    <input type="hidden" name="redirect" value="tickets">
+                                                                    <input type="hidden" name="page" value="${ticketPage}">
+                                                                    <button type="submit" class="svc-ticket-cancel-btn" data-i18n="tickets.cancelBtn">Hủy Vé</button>
+                                                                </form>
+                                                            </c:if>
                                                         </c:when>
                                                         <c:otherwise>
                                                             <span class="svc-tx-status svc-tx-status--cancelled" data-i18n="tickets.statusCancelled">Đã hủy</span>
@@ -91,7 +119,7 @@
 
                                                 <div class="svc-ticket-meta-row">
                                                     <i class="ti ti-door"></i>
-                                                    <span><c:out value="${bk.roomName}"/> (<c:out value="${bk.roomType}"/>)</span>
+                                                    <span class="svc-room-name"><c:out value="${bk.roomName}"/></span>
                                                 </div>
 
                                                 <div class="svc-ticket-meta-row">
@@ -102,7 +130,7 @@
 
                                                 <div class="svc-ticket-meta-row svc-ticket-seats-row">
                                                     <i class="ti ti-armchair"></i>
-                                                    <span data-i18n="tickets.seatsPrefix">Ghế:</span>
+                                                    <span data-i18n="${bk.ticketCount == 1 ? 'tickets.seatPrefix' : 'tickets.seatsPrefix'}">Ghế:</span>
                                                     <div class="svc-ticket-seat-chips">
                                                         <c:forEach var="seatCode" items="${bk.seatList}">
                                                             <span class="svc-seat-chip"><c:out value="${seatCode}"/></span>
@@ -135,24 +163,136 @@
 
                                 <c:if test="${ticketTotalPages > 1}">
                                     <nav class="svc-pagination" aria-label="Tickets pagination">
-                                        <a href="${pageContext.request.contextPath}/account?tab=tickets&page=1"
+                                        <a href="${pageContext.request.contextPath}/account?tab=tickets&status=${ticketStatus}&page=1"
                                            class="svc-page-edge ${ticketPage <= 1 ? 'disabled' : ''}"
                                            data-i18n="tickets.pageFirst">Đầu</a>
                                         <c:if test="${ticketStartPage > 1}">
                                             <span class="svc-page-ellipsis">...</span>
                                         </c:if>
                                         <c:forEach var="p" begin="${ticketStartPage}" end="${ticketEndPage}">
-                                            <a href="${pageContext.request.contextPath}/account?tab=tickets&page=${p}"
+                                            <a href="${pageContext.request.contextPath}/account?tab=tickets&status=${ticketStatus}&page=${p}"
                                                class="svc-page-num ${p == ticketPage ? 'active' : ''}">${p}</a>
                                         </c:forEach>
                                         <c:if test="${ticketEndPage < ticketTotalPages}">
                                             <span class="svc-page-ellipsis">...</span>
                                         </c:if>
-                                        <a href="${pageContext.request.contextPath}/account?tab=tickets&page=${ticketTotalPages}"
+                                        <a href="${pageContext.request.contextPath}/account?tab=tickets&status=${ticketStatus}&page=${ticketTotalPages}"
                                            class="svc-page-edge ${ticketPage >= ticketTotalPages ? 'disabled' : ''}"
                                            data-i18n="tickets.pageLast">Cuối</a>
                                     </nav>
                                 </c:if>
+                                </c:if>
+
+                                <c:if test="${not empty myComboOrders}">
+                                    <h2 class="svc-combo-orders-heading" data-i18n="combos.myComboOrdersTitle">Đơn Bắp Nước Riêng</h2>
+                                    <div class="svc-ticket-grid">
+                                        <c:forEach var="co" items="${myComboOrders}">
+                                            <article class="svc-ticket-card">
+                                                <div class="svc-ticket-card-head">
+                                                    <span class="svc-ticket-code">#<c:out value="${co.orderCode}"/></span>
+                                                    <div class="svc-ticket-head-actions">
+                                                        <c:choose>
+                                                            <c:when test="${co.paymentStatus == 'PENDING'}">
+                                                                <span class="svc-tx-status svc-tx-status--pending">
+                                                                    <span data-i18n="tickets.statusPending">Chờ thanh toán</span>
+                                                                    <span class="svc-ticket-timer" data-pending-expires="${co.expiresAtMs}">--:--</span>
+                                                                </span>
+                                                                <a href="${pageContext.request.contextPath}/combos/qr?code=${co.orderCode}"
+                                                                   class="svc-ticket-pay-btn" data-i18n="tickets.payBtn">Thanh Toán</a>
+                                                                <form action="${pageContext.request.contextPath}/combos/cancel" method="post"
+                                                                      class="svc-cancel-ticket-form" data-booking-code="<c:out value='${co.orderCode}'/>">
+                                                                    <input type="hidden" name="orderCode" value="<c:out value='${co.orderCode}'/>">
+                                                                    <input type="hidden" name="redirect" value="tickets">
+                                                                    <button type="submit" class="svc-ticket-cancel-btn" data-i18n="combos.cancelOrderBtn">Hủy Đơn</button>
+                                                                </form>
+                                                            </c:when>
+                                                            <c:when test="${co.paymentStatus == 'PAID'}">
+                                                                <span class="svc-tx-status svc-tx-status--paid" data-i18n="tickets.statusPaid">Đã thanh toán</span>
+                                                                <a href="${pageContext.request.contextPath}/combos/pdf?code=${co.orderCode}"
+                                                                   target="_blank" class="svc-ticket-pdf-btn" data-i18n="combos.downloadPdfBtn">Tải phiếu PDF</a>
+                                                            </c:when>
+                                                            <c:otherwise>
+                                                                <span class="svc-tx-status svc-tx-status--cancelled" data-i18n="tickets.statusCancelled">Đã hủy</span>
+                                                            </c:otherwise>
+                                                        </c:choose>
+                                                    </div>
+                                                </div>
+                                                <div class="svc-ticket-card-body">
+                                                    <h3 class="svc-ticket-movie svc-movie-title"
+                                                        data-title-vi="<c:out value='${co.itemSummary}'/>"
+                                                        data-title-en="<c:out value='${co.itemSummaryEn}'/>">
+                                                        <c:out value="${co.itemSummary}"/>
+                                                    </h3>
+                                                    <div class="svc-ticket-meta-row">
+                                                        <i class="ti ti-building-store"></i>
+                                                        <span class="svc-room-name">Quầy Bắp Nước SVC</span>
+                                                    </div>
+                                                    <div class="svc-ticket-total-row">
+                                                        <span data-i18n="tickets.totalLabel">Tổng tiền:</span>
+                                                        <strong class="svc-ticket-price">
+                                                            <fmt:formatNumber value="${co.totalAmount}" type="number" groupingUsed="true"/>đ
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                                <div class="svc-ticket-card-foot">
+                                                    <span data-i18n="tickets.bookedAtPrefix">Đặt lúc:</span>
+                                                    <span><fmt:formatDate value="${co.createdAt}" pattern="dd/MM/yyyy HH:mm"/></span>
+                                                </div>
+                                            </article>
+                                        </c:forEach>
+                                    </div>
+                                </c:if>
+                            </c:otherwise>
+                        </c:choose>
+                    </c:when>
+
+                    <c:when test="${activeAccountTab == 'watchlist'}">
+                        <header class="svc-info-header">
+                            <span class="svc-info-kicker">MY WATCHLIST</span>
+                            <h1 class="svc-info-title" data-i18n="watchlist.pageTitle">Phim Quan Tâm &amp; Nhắc Lịch Chiếu</h1>
+                        </header>
+
+                        <c:choose>
+                            <c:when test="${empty watchlistMovies}">
+                                <div class="svc-tx-empty">
+                                    <i class="ti ti-heart-off" style="font-size: 2.2rem; color: var(--svc-muted);"></i>
+                                    <h3 data-i18n="watchlist.emptyTitle">Chưa có phim quan tâm</h3>
+                                    <p data-i18n="watchlist.emptyDesc">Bấm biểu tượng trái tim ở các phim sắp chiếu hoặc đang chiếu để lưu vào danh sách nhắc lịch.</p>
+                                </div>
+                            </c:when>
+                            <c:otherwise>
+                                <div class="svc-movie-grid" style="grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));">
+                                    <c:forEach var="wm" items="${watchlistMovies}">
+                                        <article class="svc-movie-card">
+                                            <div class="svc-poster-wrap">
+                                                <img src="<c:out value='${wm.posterUrl}'/>" alt="<c:out value='${wm.title}'/>" loading="lazy">
+                                                <span class="svc-age-pill"><c:out value="${wm.ageRating}"/></span>
+                                                <button type="button" class="svc-watchlist-btn is-saved"
+                                                        data-movie-id="${wm.movieId}" data-remove-card="true" aria-pressed="true">
+                                                    <span class="svc-heart-icon" aria-hidden="true">&#9829;</span>
+                                                </button>
+                                                <c:if test="${wm.status == 'COMING_SOON'}">
+                                                    <div class="svc-countdown-band" data-release-date="<c:out value='${wm.releaseDate}'/>">
+                                                        <div class="svc-countdown-digits">00 : 00 : 00 : 00</div>
+                                                        <div class="svc-countdown-units" data-i18n="home.countdownUnits">Ngày : Giờ : Phút : Giây</div>
+                                                    </div>
+                                                </c:if>
+                                            </div>
+                                            <div class="svc-movie-body">
+                                                <h3 class="svc-movie-title"
+                                                    data-title-vi="<c:out value='${wm.title}'/>"
+                                                    data-title-en="<c:out value='${wm.enTitle}'/>"><c:out value="${wm.title}"/></h3>
+                                                <div class="svc-movie-meta">
+                                                    <span data-i18n="home.releaseLabel">Khởi chiếu:</span>
+                                                    <strong style="color: var(--svc-gold);"><fmt:formatDate value="${wm.releaseDate}" pattern="dd/MM/yyyy"/></strong>
+                                                </div>
+                                                <div class="svc-card-actions">
+                                                    <a href="${pageContext.request.contextPath}/movie-detail?id=${wm.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    </c:forEach>
+                                </div>
                             </c:otherwise>
                         </c:choose>
                     </c:when>
@@ -207,7 +347,7 @@
                                                                 data-title-en="<c:out value='${tx.itemEnTitle}'/>"><c:out value="${tx.itemTitle}"/></strong>
                                                         <c:if test="${not empty tx.roomName}">
                                                             <div style="color: var(--svc-muted); font-size: 0.78rem;">
-                                                                <c:out value="${tx.roomName}"/>
+                                                                <span class="svc-room-name"><c:out value="${tx.roomName}"/></span>
                                                                 <c:if test="${not empty tx.showDate}">
                                                                     · <c:out value="${tx.formattedStartTime}"/> - <fmt:formatDate value="${tx.showDate}" pattern="dd/MM/yyyy"/>
                                                                 </c:if>
@@ -215,7 +355,7 @@
                                                         </c:if>
                                                         <c:if test="${not empty tx.seatLabels}">
                                                             <div style="color: #e5e7eb; font-size: 0.78rem;">
-                                                                <span data-i18n="booking.seatsLabel">Ghế:</span>
+                                                                <span data-i18n="${tx.seatLabels.contains(',') ? 'tickets.seatsPrefix' : 'tickets.seatPrefix'}">Ghế:</span>
                                                                 <strong><c:out value="${tx.seatLabels}"/></strong>
                                                                 <c:if test="${not empty tx.paymentMethod}"> · <c:out value="${tx.paymentMethod}"/></c:if>
                                                             </div>
@@ -229,6 +369,12 @@
                                                         <c:choose>
                                                             <c:when test="${tx.paymentStatus == 'PAID'}">
                                                                 <span class="svc-tx-status svc-tx-status--paid" data-i18n="account.statusPaid">Thành công</span>
+                                                                <c:if test="${tx.bookingCode.startsWith('FNB')}">
+                                                                    <div style="margin-top: 6px;">
+                                                                        <a href="${pageContext.request.contextPath}/combos/pdf?code=${tx.bookingCode}"
+                                                                           target="_blank" class="svc-tx-pdf-link" data-i18n="combos.pdfLinkShort">Tải phiếu PDF</a>
+                                                                    </div>
+                                                                </c:if>
                                                             </c:when>
                                                             <c:when test="${tx.paymentStatus == 'CANCELLED'}">
                                                                 <span class="svc-tx-status svc-tx-status--cancelled" data-i18n="account.statusCancelled">Đã hủy</span>
@@ -238,9 +384,23 @@
                                                                     <span data-i18n="account.statusPending">Chờ thanh toán</span>
                                                                     <span class="svc-ticket-timer" data-pending-expires="${tx.expiresAtMs}">--:--</span>
                                                                 </span>
-                                                                <div style="margin-top: 6px;">
-                                                                    <a href="${pageContext.request.contextPath}/booking/qr?code=${tx.bookingCode}"
-                                                                       class="svc-tx-pay-link" data-i18n="tickets.payNowLink">Thanh toán ngay</a>
+                                                                <div class="svc-tx-pending-actions">
+                                                                    <c:choose>
+                                                                        <c:when test="${tx.bookingCode.startsWith('FNB')}">
+                                                                            <a href="${pageContext.request.contextPath}/combos/qr?code=${tx.bookingCode}"
+                                                                               class="svc-tx-pay-link" data-i18n="tickets.payNowLink">Thanh toán ngay</a>
+                                                                            <form action="${pageContext.request.contextPath}/combos/cancel" method="post"
+                                                                                  class="svc-cancel-ticket-form" data-booking-code="<c:out value='${tx.bookingCode}'/>" style="display:inline;">
+                                                                                <input type="hidden" name="orderCode" value="<c:out value='${tx.bookingCode}'/>">
+                                                                                <input type="hidden" name="redirect" value="transactions">
+                                                                                <button type="submit" class="svc-tx-cancel-link" data-i18n="combos.cancelOrderBtn">Hủy Đơn</button>
+                                                                            </form>
+                                                                        </c:when>
+                                                                        <c:otherwise>
+                                                                            <a href="${pageContext.request.contextPath}/booking/qr?code=${tx.bookingCode}"
+                                                                               class="svc-tx-pay-link" data-i18n="tickets.payNowLink">Thanh toán ngay</a>
+                                                                        </c:otherwise>
+                                                                    </c:choose>
                                                                 </div>
                                                             </c:otherwise>
                                                         </c:choose>

@@ -40,7 +40,8 @@
                         <c:out value="${movie.description}"/>
                     </p>
                     <div class="svc-hero-ctas">
-                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}" class="svc-btn-primary">
+                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}"
+                           class="svc-btn-primary" data-age-rating="${movie.ageRating}">
                             <i class="ti ti-ticket"></i>
                             <span data-i18n="home.bookNow">Mua Vé Ngay</span>
                         </a>
@@ -48,6 +49,12 @@
                             <i class="ti ti-info-circle"></i>
                             <span data-i18n="home.watchTrailer">Xem Chi Tiết</span>
                         </a>
+                        <c:set var="heroInWl" value="${not empty watchlistIds and watchlistIds.contains(movie.movieId)}"/>
+                        <button type="button" class="svc-watchlist-btn svc-watchlist-btn--hero ${heroInWl ? 'is-saved' : ''}"
+                                data-movie-id="${movie.movieId}" aria-pressed="${heroInWl}"
+                                aria-label="Quan tâm / Nhắc lịch" title="Quan tâm / Nhắc lịch">
+                            <span class="svc-heart-icon" aria-hidden="true">${heroInWl ? '&#9829;' : '&#9825;'}</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -101,7 +108,8 @@
                     <div class="svc-mhero-sub"><c:out value="${movie.englishTitle}"/></div>
 
                     <div class="svc-mhero-ctas">
-                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}" class="svc-mhero-btn svc-mhero-btn-primary">
+                        <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${movie.movieId}"
+                           class="svc-mhero-btn svc-mhero-btn-primary" data-age-rating="${movie.ageRating}">
                             <i class="ti ti-ticket"></i>
                             <span data-i18n="home.bookNow">Mua Vé Ngay</span>
                         </a>
@@ -109,6 +117,12 @@
                             <i class="ti ti-info-circle"></i>
                             <span data-i18n="home.watchTrailer">Xem Chi Tiết</span>
                         </a>
+                        <c:set var="mHeroInWl" value="${not empty watchlistIds and watchlistIds.contains(movie.movieId)}"/>
+                        <button type="button" class="svc-watchlist-btn svc-watchlist-btn--hero ${mHeroInWl ? 'is-saved' : ''}"
+                                data-movie-id="${movie.movieId}" aria-pressed="${mHeroInWl}"
+                                aria-label="Quan tâm / Nhắc lịch" title="Quan tâm / Nhắc lịch">
+                            <span class="svc-heart-icon" aria-hidden="true">${mHeroInWl ? '&#9829;' : '&#9825;'}</span>
+                        </button>
                     </div>
 
                     <div class="svc-mhero-badges">
@@ -151,12 +165,17 @@
                 <span class="svc-marquee-lines"></span>
             </div>
 
-            <div class="svc-movie-grid">
+            <div class="svc-movie-grid svc-home-movie-grid">
                 <c:forEach var="m" items="${nowShowingMovies}">
                     <article class="svc-movie-card">
                         <div class="svc-poster-wrap">
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                            <c:set var="nowInWl" value="${not empty watchlistIds and watchlistIds.contains(m.movieId)}"/>
+                            <button type="button" class="svc-watchlist-btn ${nowInWl ? 'is-saved' : ''}"
+                                    data-movie-id="${m.movieId}" aria-pressed="${nowInWl}" title="Quan tâm / Nhắc lịch">
+                                <span class="svc-heart-icon" aria-hidden="true">${nowInWl ? '&#9829;' : '&#9825;'}</span>
+                            </button>
                             <span class="svc-card-rating-badge"><span class="svc-star-icon" aria-hidden="true">&#9733;</span> ${m.formattedAvgRating}/5 (${m.reviewCount})</span>
                             <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
                         </div>
@@ -176,12 +195,20 @@
                                 <span><fmt:formatDate value="${m.releaseDate}" pattern="dd/MM/yyyy"/></span>
                             </div>
                             <div class="svc-card-actions svc-card-actions--two">
-                                <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
+                                <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}"
+                                   class="svc-card-box-btn svc-card-box-btn--primary" data-age-rating="${m.ageRating}" data-i18n="home.buyTicketShort">Mua Vé</a>
                                 <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                             </div>
                         </div>
                     </article>
                 </c:forEach>
+            </div>
+
+            <div class="svc-home-view-all-wrap">
+                <a href="${pageContext.request.contextPath}/movies?status=NOW_SHOWING" class="svc-home-view-all-btn">
+                    <span data-i18n="home.viewAllNowShowing">Xem tất cả phim đang chiếu</span>
+                    <i class="ti ti-arrow-right"></i>
+                </a>
             </div>
         </div>
     </section>
@@ -195,12 +222,17 @@
                 <span class="svc-marquee-lines"></span>
             </div>
 
-            <div class="svc-movie-grid">
+            <div class="svc-movie-grid svc-home-movie-grid">
                 <c:forEach var="m" items="${comingSoonMovies}">
                     <article class="svc-movie-card">
                         <div class="svc-poster-wrap">
                             <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                             <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                            <c:set var="inWl" value="${not empty watchlistIds and watchlistIds.contains(m.movieId)}"/>
+                            <button type="button" class="svc-watchlist-btn ${inWl ? 'is-saved' : ''}"
+                                    data-movie-id="${m.movieId}" aria-pressed="${inWl}" title="Quan tâm / Nhắc lịch">
+                                <span class="svc-heart-icon" aria-hidden="true">${inWl ? '&#9829;' : '&#9825;'}</span>
+                            </button>
                             <span class="svc-card-rating-badge"><span class="svc-star-icon" aria-hidden="true">&#9733;</span> ${m.formattedAvgRating}/5 (${m.reviewCount})</span>
                             <span class="svc-format-pill" data-i18n="home.comingSoonBadge">Sắp Chiếu</span>
                             <div class="svc-countdown-band" data-release-date="<c:out value='${m.releaseDate}'/>">
@@ -229,6 +261,13 @@
                         </div>
                     </article>
                 </c:forEach>
+            </div>
+
+            <div class="svc-home-view-all-wrap">
+                <a href="${pageContext.request.contextPath}/movies?status=COMING_SOON" class="svc-home-view-all-btn">
+                    <span data-i18n="home.viewAllComingSoon">Xem tất cả phim sắp chiếu</span>
+                    <i class="ti ti-arrow-right"></i>
+                </a>
             </div>
         </div>
     </section>

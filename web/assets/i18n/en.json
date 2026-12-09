@@ -14,6 +14,8 @@
     "member": "Member",
     "accountInfo": "Account Information",
     "myTickets": "My Tickets",
+    "watchlist": "Watchlist",
+    "combos": "Popcorn & Drinks",
     "transactionHistory": "Transaction History",
     "logout": "Logout"
   },
@@ -24,8 +26,8 @@
     "watchTrailer": "View Details",
     "nowShowingTitle": "NOW SHOWING",
     "comingSoonTitle": "COMING SOON",
-    "viewAllMovies": "View All Movies",
-    "formatsTitle": "SVC CINEMA FORMATS",
+    "viewAllNowShowing": "View All Now Showing",
+    "viewAllComingSoon": "View All Coming Soon",
     "minutes": "mins",
     "releaseLabel": "Release:",
     "seatsLabel": "seats",
@@ -46,8 +48,7 @@
     "tabTrailer": "Trailer",
     "tabGallery": "Gallery",
     "tabCast": "Cast",
-    "tabReviews": "Reviews",
-    "tabRecommend": "Recommended"
+    "tabReviews": "Reviews"
   },
   "reviews": {
     "summaryLabel": "Audience Rating",
@@ -56,8 +57,6 @@
     "anonymousLabel": "Post anonymously (hide name)",
     "commentPlaceholder": "Share your thoughts about this movie (at least 3 characters)...",
     "submitBtn": "Submit Review",
-    "guestNotice": "Please sign in with your SVC account to write a movie review.",
-    "loginToReview": "Sign In Now",
     "empty": "No reviews yet for this movie. Be the first to share your thoughts!",
     "anonymousUser": "Anonymous Viewer",
     "youTag": "(You)",
@@ -69,7 +68,35 @@
     "errMinLen": "Review content must be at least 3 characters.",
     "deleteConfirmTitle": "Delete this review?",
     "deleteConfirmText": "Are you sure you want to delete this comment?",
-    "deleteConfirmYes": "Yes, delete"
+    "deleteConfirmYes": "Yes, delete",
+    "verifiedBadge": "Verified Viewer",
+    "helpfulBtn": "Helpful",
+    "waitShowtimeEnd": "You have a ticket for this movie! Reviews open after your showtime ends ({time}).",
+    "verifiedViewerOnly": "Only accounts with a completed ticket for this movie can write a review."
+  },
+  "combos": {
+    "pageTitle": "ORDER POPCORN & DRINKS",
+    "pageSubtitle": "Pre-order cinema snacks without buying a ticket and pick up fast with your QR code! (Max 8 per item)",
+    "resultPaidTitle": "Combo Order Confirmed!",
+    "resultPaidDesc": "Please show the pickup code below to SVC staff at the concession counter.",
+    "pickupCodeLabel": "Counter Pickup Code",
+    "orderMoreBtn": "Order More Combos",
+    "downloadPdfBtn": "Download PDF",
+    "pdfLinkShort": "Download PDF",
+    "myComboOrdersTitle": "Standalone F&B Orders",
+    "cancelOrderBtn": "Cancel Order"
+  },
+  "watchlist": {
+    "toggleBtn": "Watchlist",
+    "pageTitle": "Saved Watchlist & Release Reminders",
+    "emptyTitle": "No saved movies yet",
+    "emptyDesc": "Click the heart icon on any Coming Soon or Now Showing movie to save it for release reminders."
+  },
+  "ageWarning": {
+    "title": "Age Restriction Confirmation ({rating})",
+    "desc": "This movie is rated for audiences aged {age} and above. Please confirm you meet the age requirement before purchasing tickets.",
+    "confirmBtn": "I confirm I am {age}+",
+    "cancelBtn": "Go Back"
   },
   "movies": {
     "pageTitle": "SVC MOVIE LINEUP",
@@ -80,6 +107,8 @@
     "titleSearchPlaceholder": "Search movie title...",
     "genreLabel": "Genre",
     "genreAll": "All Genres",
+    "ageRatingLabel": "Rating",
+    "ageRatingAll": "All Ratings",
     "clearFilter": "Clear filters",
     "genres": {
       "action": "Action",
@@ -112,24 +141,11 @@
     "hotlineLabel": "Hotline:",
     "viewMap": "VIEW MAP",
     "contactSvc": "CONTACT SVC",
-    "mapTitle": "Theater Map",
     "openGoogleMaps": "Open in Google Maps",
     "contactTitle": "Contact Starlight View Cinema",
     "contactSubtitle": "Ticket support, corporate events & service feedback",
     "contactEmail": "Support email: support@svc.vn",
     "contactHours": "Operating hours: 08:00 - 23:00 daily"
-  },
-  "rules": {
-    "pageTitle": "SVC RULE & CINEMA POLICY",
-    "subtitle": "Standards for a refined cinema experience at Starlight View Cinema",
-    "r1Title": "1. Age Rating Policy",
-    "r1Desc": "Guests are kindly asked to present valid ID for T13, T16, and T18 rated films. P-rated films welcome all ages.",
-    "r2Title": "2. Silence & Anti-Piracy",
-    "r2Desc": "Please switch phones to silent mode. Recording or photographing the projection screen is strictly prohibited.",
-    "r3Title": "3. Outside Food & Beverage",
-    "r3Desc": "Only concessions purchased at SVC counters are permitted inside auditoriums to maintain hygiene and comfort.",
-    "r4Title": "4. Ticket Exchange Policy",
-    "r4Desc": "Confirmed tickets are non-refundable. Showtime exchanges are available at the counter at least 120 minutes prior."
   },
   "auth": {
     "loginTitle": "Sign In",
@@ -170,7 +186,6 @@
     "col1Title": "SVC Vietnam",
     "about": "About Us",
     "onlineUtils": "Online Services",
-    "giftCard": "Gift Cards",
     "careers": "Careers",
     "ads": "Advertising Contact",
     "partners": "For Partners",
@@ -192,11 +207,7 @@
     "rights": "Hotline: 1900 6017 · © 2026 Starlight View Cinema (SVC). All rights reserved."
   },
   "info": {
-    "sidebarTitle": "SVC INFORMATION",
-    "aboutTitle": "About Starlight View Cinema (SVC)",
-    "aboutP1": "Starlight View Cinema (SVC) is a next-generation cinema circuit in Vietnam, pioneering international-standard screening spaces with IMAX, 4DX, 3D, and 2D projection alongside immersive surround sound.",
-    "aboutP2": "Dedicated to bringing world-class cinema closer to audiences in Hanoi, Ho Chi Minh City, and Hai Phong, SVC continuously invests in ergonomic seating and attentive guest service.",
-    "aboutP3": "Alongside blockbuster premieres, SVC supports independent film festivals, young filmmaker workshops, and community cultural initiatives nationwide."
+    "sidebarTitle": "SVC INFORMATION"
   },
   "account": {
     "memberPortal": "SVC MEMBER",
@@ -274,6 +285,7 @@
     "movieInfoTitle": "Movie information",
     "movieLabel": "Movie",
     "showDateTimeLabel": "Show date & time",
+    "seatLabel": "Seat",
     "seatsLabel": "Seats",
     "formatLabel": "Format",
     "roomLabel": "Auditorium",
@@ -283,7 +295,6 @@
     "colTotal": "Total",
     "paymentMethodTitle": "Payment method",
     "costTitle": "Summary",
-    "subtotalLabel": "Subtotal",
     "feeLabel": "Fee",
     "grandTotalLabel": "Grand total",
     "agreePrefix": "I confirm the details are accurate and agree to the",
@@ -306,12 +317,23 @@
     "errNoGapBetween": "Please select adjacent seats in the same row without leaving a gap in between.",
     "errSingleEdge": "Cannot leave a single isolated seat at the row edge.",
     "errSingleBookedGap": "Cannot leave a single isolated seat next to already booked seats.",
-    "errTimeExpired": "Your 10-minute seat hold has expired. Please select a showtime again!"
+    "errTimeExpired": "Your 10-minute seat hold has expired. Please select a showtime again!",
+    "downloadPdfBtn": "Download PDF Ticket",
+    "legendLocked": "Held by another",
+    "pricingActiveLabel": "Dynamic Pricing:",
+    "audienceLabel": "Audience:",
+    "audienceStandard": "Adult (Standard)",
+    "audienceU22": "U22 / Student"
   },
   "tickets": {
     "pageTitle": "Your Booking Tickets",
     "emptyTitle": "You have no tickets yet",
     "emptyDesc": "Booked and pending tickets will appear here.",
+    "filterAll": "All",
+    "viewMyTicketsBtn": "View My Tickets",
+    "filterPending": "Pending",
+    "filterPaid": "Paid",
+    "filterCancelled": "Cancelled",
     "statusPending": "Pending Payment",
     "statusPaid": "Paid",
     "statusCancelled": "Cancelled",
@@ -319,6 +341,7 @@
     "cancelBtn": "Cancel Ticket",
     "payNowLink": "Pay now",
     "showtimePrefix": "Showtime:",
+    "seatPrefix": "Seat:",
     "seatsPrefix": "Seats:",
     "totalLabel": "Total:",
     "bookedAtPrefix": "Booked at:",

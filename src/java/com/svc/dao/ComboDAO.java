@@ -1,14 +1,18 @@
 package com.svc.dao;
 
 import com.svc.context.DBContext;
+import com.svc.model.BookingComboItem;
 import com.svc.model.Combo;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ComboDAO {
 
@@ -29,6 +33,14 @@ public class ComboDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    public Map<Integer, Combo> getActiveComboMap() {
+        Map<Integer, Combo> map = new LinkedHashMap<>();
+        for (Combo c : getActiveCombos()) {
+            map.put(c.getComboId(), c);
+        }
+        return map;
     }
 
     public List<Combo> getCombosByIds(List<Integer> comboIds) {
@@ -54,6 +66,48 @@ public class ComboDAO {
             e.printStackTrace();
         }
         return list;
+    }
+
+    public static Map<Integer, Integer> parseComboData(String raw, int maxQty) {
+        Map<Integer, Integer> map = new LinkedHashMap<>();
+        if (raw == null || raw.isBlank()) {
+            return map;
+        }
+        for (String entry : raw.split(",")) {
+            String[] parts = entry.trim().split(":");
+            if (parts.length != 2) {
+                continue;
+            }
+            try {
+                int comboId = Integer.parseInt(parts[0].trim());
+                int qty = Integer.parseInt(parts[1].trim());
+                if (comboId > 0 && qty > 0) {
+                    map.put(comboId, Math.min(qty, maxQty));
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return map;
+    }
+
+    public List<BookingComboItem> buildComboItems(Map<Integer, Integer> comboQtyMap, int maxQty) {
+        List<BookingComboItem> items = new ArrayList<>();
+        if (comboQtyMap == null || comboQtyMap.isEmpty()) {
+            return items;
+        }
+        List<Combo> combos = getCombosByIds(new ArrayList<>(comboQtyMap.keySet()));
+        for (Combo c : combos) {
+            int qty = comboQtyMap.getOrDefault(c.getComboId(), 0);
+            if (qty >= 1 && qty <= maxQty) {
+                BookingComboItem item = new BookingComboItem();
+                item.setCombo(c);
+                item.setQuantity(qty);
+                item.setUnitPrice(c.getPrice());
+                item.setSubtotal(c.getPrice().multiply(BigDecimal.valueOf(qty)));
+                items.add(item);
+            }
+        }
+        return items;
     }
 
     private Combo mapCombo(ResultSet rs) throws SQLException {

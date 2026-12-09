@@ -30,7 +30,7 @@
                 <div class="svc-screen-light"></div>
             </div>
             <div class="svc-screen-room-name">
-                <c:out value="${showtime.roomName}"/> · <span data-i18n="booking.maxSeatsNote">Tối đa 10 ghế / giao dịch</span>
+                <span class="svc-room-name"><c:out value="${showtime.roomName}"/></span> · <span data-i18n="booking.maxSeatsNote">Tối đa 10 ghế / giao dịch</span>
             </div>
         </div>
 
@@ -42,22 +42,30 @@
 
         <!-- SEAT MATRIX -->
         <div class="svc-seat-map-scroll">
-            <div class="svc-seat-matrix" id="svcSeatMatrix" data-showtime-id="${showtime.showtimeId}" data-base-price="${showtime.basePrice}">
+            <div class="svc-seat-matrix" id="svcSeatMatrix"
+                 data-showtime-id="${showtime.showtimeId}"
+                 data-base-price="${showtime.basePrice}"
+                 data-base-adj="${pricingBreakdown.perTicketAdjustment}"
+                 data-u22-adj="${pricingBreakdown.u22DiscountAmount}">
                 <c:forEach var="entry" items="${seatsByRow}">
                     <div class="svc-seat-row" data-row="${entry.key}">
                         <c:forEach var="seat" items="${entry.value}">
+                            <c:set var="seatUnavailable" value="${seat.booked or seat.lockedByOther}"/>
                             <button type="button"
-                                    class="svc-seat-btn svc-seat--${seat.seatType.toLowerCase()} ${seat.booked ? 'is-booked' : ''}"
+                                    class="svc-seat-btn svc-seat--${seat.seatType.toLowerCase()} ${seat.booked ? 'is-booked' : (seat.lockedByOther ? 'is-locked-other' : '')}"
                                     data-seat-id="${seat.seatId}"
                                     data-row="${seat.seatRow}"
                                     data-col="${seat.seatNumber}"
                                     data-label="${seat.label}"
                                     data-type="${seat.seatType}"
                                     data-price="${showtime.basePrice + seat.priceModifier}"
-                                    ${seat.booked ? 'disabled' : ''}>
+                                    ${seatUnavailable ? 'disabled' : ''}>
                                 <c:choose>
                                     <c:when test="${seat.booked}">
                                         <i class="ti ti-x"></i>
+                                    </c:when>
+                                    <c:when test="${seat.lockedByOther}">
+                                        <i class="ti ti-lock"></i>
                                     </c:when>
                                     <c:otherwise>
                                         <c:out value="${seat.label}"/>
@@ -77,6 +85,10 @@
                 <span data-i18n="booking.legendBooked">Đã đặt</span>
             </div>
             <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-locked"><i class="ti ti-lock"></i></span>
+                <span data-i18n="booking.legendLocked">Đang được giữ</span>
+            </div>
+            <div class="svc-legend-item">
                 <span class="svc-legend-swatch svc-swatch-selected"></span>
                 <span data-i18n="booking.legendSelected">Ghế bạn chọn</span>
             </div>
@@ -94,10 +106,35 @@
             </div>
         </div>
 
+        <!-- DYNAMIC PRICING -->
+        <div class="svc-pricing-banner">
+            <div class="svc-pricing-rules-list">
+                <span class="svc-pricing-label" data-i18n="booking.pricingActiveLabel">Giá vé động:</span>
+                <c:forEach var="rule" items="${pricingBreakdown.appliedRules}">
+                    <span class="svc-pricing-pill">
+                        <span class="svc-movie-title"
+                              data-title-vi="<c:out value='${rule.ruleName}'/>"
+                              data-title-en="<c:out value='${rule.ruleNameEn}'/>">
+                            <c:out value="${rule.ruleName}"/>
+                        </span>
+                        (<fmt:formatNumber value="${rule.adjustmentValue}" type="number" groupingUsed="true"/>đ)
+                    </span>
+                </c:forEach>
+            </div>
+            <label class="svc-audience-picker">
+                <span data-i18n="booking.audienceLabel">Đối tượng:</span>
+                <select id="svcAudienceSelect" class="svc-audience-select">
+                    <option value="STANDARD" data-i18n="booking.audienceStandard">Người lớn (Chuẩn)</option>
+                    <option value="U22_STUDENT" data-i18n="booking.audienceU22">U22 / Học sinh - Sinh viên (<fmt:formatNumber value="${pricingBreakdown.u22DiscountAmount}" type="number" groupingUsed="true"/>đ)</option>
+                </select>
+            </label>
+        </div>
+
         <!-- BOTTOM SUMMARY BAR -->
         <form class="svc-seat-summary-bar" id="svcSeatCheckoutForm" action="${pageContext.request.contextPath}/booking/combos" method="post">
             <input type="hidden" name="showtimeId" value="${showtime.showtimeId}">
             <input type="hidden" name="seatIds" id="svcSelectedSeatIds" value="">
+            <input type="hidden" name="audienceType" id="svcAudienceInput" value="STANDARD">
 
             <div class="svc-seat-summary-left">
                 <div>
@@ -118,5 +155,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=3"></script>
+<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=6"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

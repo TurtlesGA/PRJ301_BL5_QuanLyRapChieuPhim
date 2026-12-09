@@ -15,6 +15,7 @@
             <form class="svc-movies-toolbar-left" id="svcMoviesFilterForm" action="${pageContext.request.contextPath}/movies" method="get">
                 <input type="hidden" name="status" value="<c:out value='${selectedStatus}'/>">
                 <input type="hidden" name="genre" id="svcGenreInput" value="<c:out value='${selectedGenre}'/>">
+                <input type="hidden" name="ageRating" id="svcAgeRatingInput" value="<c:out value='${selectedAgeRating}'/>">
                 <input type="hidden" name="lang" value="">
 
                 <div class="svc-movies-search">
@@ -65,7 +66,36 @@
                     </div>
                 </div>
 
-                <c:if test="${not empty searchQuery or not empty selectedGenre}">
+                <div class="svc-genre-dropdown" id="svcAgeRatingDropdown">
+                    <button type="button" class="svc-genre-trigger ${not empty selectedAgeRating ? 'active' : ''}"
+                            id="svcAgeRatingTrigger" aria-expanded="false" aria-haspopup="listbox">
+                        <i class="ti ti-shield-check"></i>
+                        <c:choose>
+                            <c:when test="${not empty selectedAgeRating}">
+                                <span><c:out value="${selectedAgeRating}"/></span>
+                            </c:when>
+                            <c:otherwise>
+                                <span data-i18n="movies.ageRatingLabel">Phân loại</span>
+                            </c:otherwise>
+                        </c:choose>
+                        <i class="ti ti-chevron-down svc-genre-chevron"></i>
+                    </button>
+
+                    <div class="svc-genre-menu svc-age-menu" role="listbox">
+                        <button type="button" class="svc-genre-option svc-age-option svc-genre-option--all ${empty selectedAgeRating ? 'selected' : ''}" data-age-rating="">
+                            <span data-i18n="movies.ageRatingAll">Tất cả phân loại</span>
+                        </button>
+                        <div class="svc-age-grid">
+                            <button type="button" class="svc-genre-option svc-age-option ${selectedAgeRating == 'P' ? 'selected' : ''}" data-age-rating="P">P</button>
+                            <button type="button" class="svc-genre-option svc-age-option ${selectedAgeRating == 'K' ? 'selected' : ''}" data-age-rating="K">K</button>
+                            <button type="button" class="svc-genre-option svc-age-option ${selectedAgeRating == 'T13' ? 'selected' : ''}" data-age-rating="T13">T13</button>
+                            <button type="button" class="svc-genre-option svc-age-option ${selectedAgeRating == 'T16' ? 'selected' : ''}" data-age-rating="T16">T16</button>
+                            <button type="button" class="svc-genre-option svc-age-option ${selectedAgeRating == 'T18' ? 'selected' : ''}" data-age-rating="T18">T18</button>
+                        </div>
+                    </div>
+                </div>
+
+                <c:if test="${not empty searchQuery or not empty selectedGenre or not empty selectedAgeRating}">
                     <a href="${pageContext.request.contextPath}/movies?status=${selectedStatus}" class="svc-clear-filter" data-i18n="movies.clearFilter">Xóa bộ lọc</a>
                 </c:if>
             </form>
@@ -75,16 +105,19 @@
                     <c:param name="status" value="ALL"/>
                     <c:if test="${not empty searchQuery}"><c:param name="q" value="${searchQuery}"/></c:if>
                     <c:if test="${not empty selectedGenre}"><c:param name="genre" value="${selectedGenre}"/></c:if>
+                    <c:if test="${not empty selectedAgeRating}"><c:param name="ageRating" value="${selectedAgeRating}"/></c:if>
                 </c:url>
                 <c:url var="urlNow" value="/movies">
                     <c:param name="status" value="NOW_SHOWING"/>
                     <c:if test="${not empty searchQuery}"><c:param name="q" value="${searchQuery}"/></c:if>
                     <c:if test="${not empty selectedGenre}"><c:param name="genre" value="${selectedGenre}"/></c:if>
+                    <c:if test="${not empty selectedAgeRating}"><c:param name="ageRating" value="${selectedAgeRating}"/></c:if>
                 </c:url>
                 <c:url var="urlSoon" value="/movies">
                     <c:param name="status" value="COMING_SOON"/>
                     <c:if test="${not empty searchQuery}"><c:param name="q" value="${searchQuery}"/></c:if>
                     <c:if test="${not empty selectedGenre}"><c:param name="genre" value="${selectedGenre}"/></c:if>
+                    <c:if test="${not empty selectedAgeRating}"><c:param name="ageRating" value="${selectedAgeRating}"/></c:if>
                 </c:url>
 
                 <a href="${urlAll}"
@@ -115,12 +148,17 @@
                 </div>
             </c:when>
             <c:otherwise>
-                <div class="svc-movie-grid">
+                <div class="svc-movie-grid svc-list-movie-grid" id="svcMoviesListGrid">
                     <c:forEach var="m" items="${movies}">
                         <article class="svc-movie-card">
                             <div class="svc-poster-wrap">
                                 <img src="<c:out value='${m.posterUrl}'/>" alt="<c:out value='${m.title}'/>" loading="lazy">
                                 <span class="svc-age-pill"><c:out value="${m.ageRating}"/></span>
+                                <c:set var="inWl" value="${not empty watchlistIds and watchlistIds.contains(m.movieId)}"/>
+                                <button type="button" class="svc-watchlist-btn ${inWl ? 'is-saved' : ''}"
+                                        data-movie-id="${m.movieId}" aria-pressed="${inWl}" title="Quan tâm / Nhắc lịch">
+                                    <span class="svc-heart-icon" aria-hidden="true">${inWl ? '&#9829;' : '&#9825;'}</span>
+                                </button>
                                 <span class="svc-card-rating-badge"><span class="svc-star-icon" aria-hidden="true">&#9733;</span> ${m.formattedAvgRating}/5 (${m.reviewCount})</span>
                                 <span class="svc-format-pill"><c:out value="${m.formats}"/></span>
                                 <c:if test="${m.status == 'COMING_SOON'}">
@@ -148,7 +186,8 @@
                                 <c:choose>
                                     <c:when test="${m.status == 'NOW_SHOWING'}">
                                         <div class="svc-card-actions svc-card-actions--two">
-                                            <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}" class="svc-card-box-btn svc-card-box-btn--primary" data-i18n="home.buyTicketShort">Mua Vé</a>
+                                            <a href="${pageContext.request.contextPath}/booking/showtimes?movieId=${m.movieId}"
+                                               class="svc-card-box-btn svc-card-box-btn--primary" data-age-rating="${m.ageRating}" data-i18n="home.buyTicketShort">Mua Vé</a>
                                             <a href="${pageContext.request.contextPath}/movie-detail?id=${m.movieId}" class="svc-card-box-btn" data-i18n="home.viewDetail">Xem Chi Tiết</a>
                                         </div>
                                     </c:when>
@@ -167,5 +206,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/movies-filter.js?v=2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/movies-filter.js?v=5"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

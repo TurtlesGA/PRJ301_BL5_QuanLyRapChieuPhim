@@ -13,7 +13,7 @@
                     <c:out value="${showtime.movieTitle}"/>
                 </span>
                 <span><c:out value="${showtime.formattedStartTime}"/> - <fmt:formatDate value="${showtime.showDate}" pattern="dd/MM/yyyy"/></span>
-                <span style="color: var(--svc-muted);">· <c:out value="${showtime.roomName}"/></span>
+                <span style="color: var(--svc-muted);">· <span class="svc-room-name"><c:out value="${showtime.roomName}"/></span></span>
                 <span class="svc-badge svc-badge-gold"><c:out value="${seatLabels}"/></span>
             </div>
             <div class="svc-seat-timer-box" id="svcComboTimerBox" data-expire-url="${pageContext.request.contextPath}/booking/showtimes?movieId=${showtime.movieId}">
@@ -71,6 +71,7 @@
         <form class="svc-seat-summary-bar" style="margin-top: 24px;" id="svcComboCheckoutForm" action="${pageContext.request.contextPath}/booking/checkout" method="post">
             <input type="hidden" name="showtimeId" value="${showtime.showtimeId}">
             <input type="hidden" name="seatIds" value="<c:out value='${seatIdsJoined}'/>">
+            <input type="hidden" name="audienceType" value="<c:out value='${audienceType}'/>">
             <input type="hidden" name="comboData" id="svcComboDataInput" value="">
 
             <div class="svc-seat-summary-left">
@@ -97,5 +98,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=3"></script>
+<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=6"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

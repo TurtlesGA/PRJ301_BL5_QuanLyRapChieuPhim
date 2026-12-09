@@ -3,11 +3,13 @@ package com.svc.controller;
 import com.svc.dao.BookingDAO;
 import com.svc.dao.ComboDAO;
 import com.svc.dao.MovieDAO;
+import com.svc.dao.MovieReviewDAO;
 import com.svc.dao.SeatDAO;
+import com.svc.dao.SeatLockDAO;
 import com.svc.dao.ShowtimeDAO;
+import com.svc.service.PricingService;
 import com.svc.model.Booking;
 import com.svc.model.BookingComboItem;
-import com.svc.model.Combo;
 import com.svc.model.Movie;
 import com.svc.model.Seat;
 import com.svc.model.Showtime;
@@ -37,7 +39,8 @@ import java.util.stream.Collectors;
     "/booking/qr",
     "/booking/confirm",
     "/booking/cancel",
-    "/booking/result"
+    "/booking/result",
+    "/booking/ticket-pdf"
 })
 public class BookingController extends HttpServlet {
 
@@ -48,12 +51,16 @@ public class BookingController extends HttpServlet {
     private final MovieDAO movieDAO = new MovieDAO();
     private final ShowtimeDAO showtimeDAO = new ShowtimeDAO();
     private final SeatDAO seatDAO = new SeatDAO();
+    private final SeatLockDAO seatLockDAO = new SeatLockDAO();
     private final ComboDAO comboDAO = new ComboDAO();
     private final BookingDAO bookingDAO = new BookingDAO();
+    private final MovieReviewDAO reviewDAO = new MovieReviewDAO();
+    private final PricingService pricingService = new PricingService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        disableCache(response);
         String path = request.getServletPath();
         if ("/booking/showtimes".equals(path)) {
             handleShowtimes(request, response);
@@ -66,9 +73,10 @@ public class BookingController extends HttpServlet {
         }
 
         switch (path) {
-            case "/booking/seats" -> handleSeatSelection(request, response);
+            case "/booking/seats" -> handleSeatSelection(request, response, user);
             case "/booking/qr" -> handleResumeQrPayment(request, response, user);
             case "/booking/result" -> handleBookingResult(request, response, user);
+            case "/booking/ticket-pdf" -> handleTicketPdf(request, response, user);
             default -> response.sendRedirect(request.getContextPath() + "/movies?status=NOW_SHOWING");
         }
     }
@@ -76,6 +84,7 @@ public class BookingController extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        disableCache(response);
         User user = requireLogin(request, response);
         if (user == null) {
             return;
@@ -83,8 +92,8 @@ public class BookingController extends HttpServlet {
 
         String path = request.getServletPath();
         switch (path) {
-            case "/booking/combos" -> handleComboSelection(request, response);
-            case "/booking/checkout" -> handleCheckout(request, response);
+            case "/booking/combos" -> handleComboSelection(request, response, user);
+            case "/booking/checkout" -> handleCheckout(request, response, user);
             case "/booking/qr" -> handleCreateQrPayment(request, response, user);
             case "/booking/confirm" -> handleUpdateStatus(request, response, user, "PAID");
             case "/booking/cancel" -> handleUpdateStatus(request, response, user, "CANCELLED");
@@ -122,7 +131,7 @@ public class BookingController extends HttpServlet {
         request.getRequestDispatcher("/WEB-INF/views/booking/showtimes.jsp").forward(request, response);
     }
 
-    private void handleSeatSelection(HttpServletRequest request, HttpServletResponse response)
+    private void handleSeatSelection(HttpServletRequest request, HttpServletResponse response, User user)
             throws ServletException, IOException {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
@@ -131,10 +140,11 @@ public class BookingController extends HttpServlet {
             return;
         }
 
-        forwardBackToSeats(request, response, showtime, seatDAO.getSeatsForShowtime(showtimeId));
+        seatLockDAO.unlockUserSeats(showtimeId, user.getUserId());
+        forwardBackToSeats(request, response, showtime, seatDAO.getSeatsForShowtime(showtimeId, user.getUserId()));
     }
 
-    private void handleComboSelection(HttpServletRequest request, HttpServletResponse response)
+    private void handleComboSelection(HttpServletRequest request, HttpServletResponse response, User user)
             throws ServletException, IOException {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
@@ -144,7 +154,7 @@ public class BookingController extends HttpServlet {
         }
 
         List<Integer> seatIds = parseSeatIds(request.getParameter("seatIds"));
-        List<Seat> allRoomSeats = seatDAO.getSeatsForShowtime(showtimeId);
+        List<Seat> allRoomSeats = seatDAO.getSeatsForShowtime(showtimeId, user.getUserId());
         String validationError = validateSeatSelection(seatIds, allRoomSeats);
         if (validationError != null) {
             request.setAttribute("seatError", validationError);
@@ -152,13 +162,36 @@ public class BookingController extends HttpServlet {
             return;
         }
 
+        long holdExpiresAt = ensureHoldExpiresAt(request, showtimeId);
+        int remainingSeconds = (int) Math.max(0L, (holdExpiresAt - System.currentTimeMillis()) / 1000L);
+        if (remainingSeconds <= 1) {
+            seatLockDAO.unlockUserSeats(showtimeId, user.getUserId());
+            response.sendRedirect(request.getContextPath() + "/booking/showtimes?movieId=" + showtime.getMovieId());
+            return;
+        }
+
+        try {
+            long lockExp = seatLockDAO.lockSeats(showtimeId, user.getUserId(), seatIds, remainingSeconds);
+            if (lockExp <= 0) {
+                request.setAttribute("seatError", "Một hoặc nhiều ghế bạn chọn vừa được người khác giữ hoặc đặt.");
+                seatLockDAO.unlockUserSeats(showtimeId, user.getUserId());
+                forwardBackToSeats(request, response, showtime, seatDAO.getSeatsForShowtime(showtimeId, user.getUserId()));
+                return;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        String audienceType = request.getParameter("audienceType");
+        PricingService.PricingBreakdown pricing = pricingService.evaluate(showtime, audienceType);
+
         Map<Integer, Seat> seatMap = allRoomSeats.stream().collect(Collectors.toMap(Seat::getSeatId, s -> s));
         List<Seat> selectedSeats = new ArrayList<>();
         BigDecimal ticketTotal = BigDecimal.ZERO;
         for (Integer id : seatIds) {
             Seat s = seatMap.get(id);
             selectedSeats.add(s);
-            ticketTotal = ticketTotal.add(showtime.getBasePrice().add(s.getPriceModifier()));
+            ticketTotal = ticketTotal.add(pricing.computeSeatPrice(showtime.getBasePrice(), s.getPriceModifier()));
         }
 
         String seatLabels = selectedSeats.stream().map(Seat::getLabel).collect(Collectors.joining(", "));
@@ -166,6 +199,8 @@ public class BookingController extends HttpServlet {
 
         request.setAttribute("showtime", showtime);
         request.setAttribute("holdExpiresAtMs", ensureHoldExpiresAt(request, showtimeId));
+        request.setAttribute("audienceType", pricing.getAudienceType());
+        request.setAttribute("pricingBreakdown", pricing);
         request.setAttribute("seatLabels", seatLabels);
         request.setAttribute("seatIdsJoined", seatIdsJoined);
         request.setAttribute("ticketCount", selectedSeats.size());
@@ -174,7 +209,7 @@ public class BookingController extends HttpServlet {
         request.getRequestDispatcher("/WEB-INF/views/booking/combo-selection.jsp").forward(request, response);
     }
 
-    private void handleCheckout(HttpServletRequest request, HttpServletResponse response)
+    private void handleCheckout(HttpServletRequest request, HttpServletResponse response, User user)
             throws ServletException, IOException {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
@@ -184,7 +219,7 @@ public class BookingController extends HttpServlet {
         }
 
         List<Integer> seatIds = parseSeatIds(request.getParameter("seatIds"));
-        List<Seat> allRoomSeats = seatDAO.getSeatsForShowtime(showtimeId);
+        List<Seat> allRoomSeats = seatDAO.getSeatsForShowtime(showtimeId, user.getUserId());
         String validationError = validateSeatSelection(seatIds, allRoomSeats);
         if (validationError != null) {
             request.setAttribute("seatError", validationError);
@@ -192,8 +227,11 @@ public class BookingController extends HttpServlet {
             return;
         }
 
-        Map<Integer, Integer> comboQtyMap = parseComboData(request.getParameter("comboData"));
-        List<BookingComboItem> selectedCombos = buildComboItems(comboQtyMap);
+        String audienceType = request.getParameter("audienceType");
+        PricingService.PricingBreakdown pricing = pricingService.evaluate(showtime, audienceType);
+
+        Map<Integer, Integer> comboQtyMap = ComboDAO.parseComboData(request.getParameter("comboData"), MAX_QTY_PER_COMBO);
+        List<BookingComboItem> selectedCombos = comboDAO.buildComboItems(comboQtyMap, MAX_QTY_PER_COMBO);
 
         Map<Integer, Seat> seatMap = allRoomSeats.stream().collect(Collectors.toMap(Seat::getSeatId, s -> s));
         List<Seat> selectedSeats = new ArrayList<>();
@@ -201,7 +239,7 @@ public class BookingController extends HttpServlet {
         for (Integer id : seatIds) {
             Seat s = seatMap.get(id);
             selectedSeats.add(s);
-            ticketTotal = ticketTotal.add(showtime.getBasePrice().add(s.getPriceModifier()));
+            ticketTotal = ticketTotal.add(pricing.computeSeatPrice(showtime.getBasePrice(), s.getPriceModifier()));
         }
 
         BigDecimal comboTotal = BigDecimal.ZERO;
@@ -216,6 +254,8 @@ public class BookingController extends HttpServlet {
 
         request.setAttribute("showtime", showtime);
         request.setAttribute("holdExpiresAtMs", ensureHoldExpiresAt(request, showtimeId));
+        request.setAttribute("audienceType", pricing.getAudienceType());
+        request.setAttribute("pricingBreakdown", pricing);
         request.setAttribute("selectedSeats", selectedSeats);
         request.setAttribute("selectedCombos", selectedCombos);
         request.setAttribute("seatLabels", seatLabels);
@@ -239,18 +279,19 @@ public class BookingController extends HttpServlet {
 
         String paymentMethod = request.getParameter("paymentMethod");
         String agreeTerms = request.getParameter("agreeTerms");
+        String audienceType = request.getParameter("audienceType");
         List<Integer> seatIds = parseSeatIds(request.getParameter("seatIds"));
-        Map<Integer, Integer> comboQtyMap = parseComboData(request.getParameter("comboData"));
-        List<Seat> allRoomSeats = seatDAO.getSeatsForShowtime(showtimeId);
+        Map<Integer, Integer> comboQtyMap = ComboDAO.parseComboData(request.getParameter("comboData"), MAX_QTY_PER_COMBO);
+        List<Seat> allRoomSeats = seatDAO.getSeatsForShowtime(showtimeId, user.getUserId());
 
         if (paymentMethod == null || !ALLOWED_METHODS.contains(paymentMethod)) {
             request.setAttribute("checkoutError", "Vui lòng chọn phương thức thanh toán hợp lệ.");
-            handleCheckout(request, response);
+            handleCheckout(request, response, user);
             return;
         }
         if (!"on".equalsIgnoreCase(agreeTerms) && !"true".equalsIgnoreCase(agreeTerms)) {
             request.setAttribute("checkoutError", "Vui lòng đồng ý Chính sách thanh toán và Điều khoản giao dịch.");
-            handleCheckout(request, response);
+            handleCheckout(request, response, user);
             return;
         }
 
@@ -261,11 +302,13 @@ public class BookingController extends HttpServlet {
             return;
         }
 
+        PricingService.PricingBreakdown pricing = pricingService.evaluate(showtime, audienceType);
         try {
-            Booking booking = bookingDAO.createPendingBooking(user.getUserId(), showtimeId, seatIds, comboQtyMap, paymentMethod);
+            Booking booking = bookingDAO.createPendingBooking(user.getUserId(), showtimeId, seatIds, comboQtyMap, paymentMethod, pricing);
             if (booking == null) {
-                request.setAttribute("seatError", "Một hoặc nhiều ghế bạn chọn vừa có người đặt. Vui lòng chọn lại.");
-                forwardBackToSeats(request, response, showtime, seatDAO.getSeatsForShowtime(showtimeId));
+                request.setAttribute("seatError", "Một hoặc nhiều ghế bạn chọn vừa có người giữ hoặc đặt. Vui lòng chọn lại.");
+                seatLockDAO.unlockUserSeats(showtimeId, user.getUserId());
+        forwardBackToSeats(request, response, showtime, seatDAO.getSeatsForShowtime(showtimeId, user.getUserId()));
                 return;
             }
             HttpSession session = request.getSession(false);
@@ -277,7 +320,7 @@ public class BookingController extends HttpServlet {
         } catch (Exception e) {
             e.printStackTrace();
             request.setAttribute("checkoutError", "Không thể khởi tạo giao dịch lúc này. Vui lòng thử lại.");
-            handleCheckout(request, response);
+            handleCheckout(request, response, user);
         }
     }
 
@@ -296,7 +339,17 @@ public class BookingController extends HttpServlet {
     private void handleUpdateStatus(HttpServletRequest request, HttpServletResponse response, User user, String status)
             throws IOException {
         String bookingCode = request.getParameter("bookingCode");
-        bookingDAO.updateBookingStatus(bookingCode, user.getUserId(), status);
+        int movieId = "CANCELLED".equals(status)
+                ? bookingDAO.getMovieIdByBookingCode(bookingCode, user.getUserId())
+                : -1;
+        boolean updated = bookingDAO.updateBookingStatus(bookingCode, user.getUserId(), status);
+        if (updated && "CANCELLED".equals(status) && movieId > 0) {
+            String role = user.getRole() != null ? user.getRole().trim() : "";
+            boolean isStaffOrAdmin = "STAFF".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
+            if (!isStaffOrAdmin && !bookingDAO.hasUserPaidForMovie(user.getUserId(), movieId)) {
+                reviewDAO.deleteReviewsByUserAndMovie(user.getUserId(), movieId);
+            }
+        }
         if ("tickets".equals(request.getParameter("redirect"))) {
             int page = parseIntSafe(request.getParameter("page"), 1);
             String pageQuery = page > 1 ? "&page=" + page : "";
@@ -318,6 +371,18 @@ public class BookingController extends HttpServlet {
         request.getRequestDispatcher("/WEB-INF/views/booking/booking-result.jsp").forward(request, response);
     }
 
+    private void handleTicketPdf(HttpServletRequest request, HttpServletResponse response, User user)
+            throws ServletException, IOException {
+        String code = request.getParameter("code");
+        Booking booking = bookingDAO.getBookingByCode(code, user.getUserId());
+        if (booking == null || !"PAID".equals(booking.getPaymentStatus())) {
+            response.sendRedirect(request.getContextPath() + "/account?tab=tickets");
+            return;
+        }
+        request.setAttribute("booking", booking);
+        request.getRequestDispatcher("/WEB-INF/views/booking/ticket-pdf.jsp").forward(request, response);
+    }
+
     private void forwardBackToSeats(HttpServletRequest request, HttpServletResponse response,
             Showtime showtime, List<Seat> seats) throws ServletException, IOException {
         Map<String, List<Seat>> seatsByRow = new LinkedHashMap<>();
@@ -328,11 +393,19 @@ public class BookingController extends HttpServlet {
                 maxCols = s.getSeatNumber();
             }
         }
+        PricingService.PricingBreakdown basePricing = pricingService.evaluate(showtime, PricingService.AUDIENCE_STANDARD);
         request.setAttribute("showtime", showtime);
         request.setAttribute("holdExpiresAtMs", ensureHoldExpiresAt(request, showtime.getShowtimeId()));
+        request.setAttribute("pricingBreakdown", basePricing);
         request.setAttribute("seatsByRow", seatsByRow);
         request.setAttribute("maxCols", maxCols);
         request.getRequestDispatcher("/WEB-INF/views/booking/seat-selection.jsp").forward(request, response);
+    }
+
+    private static void disableCache(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
     }
 
     private long ensureHoldExpiresAt(HttpServletRequest request, int showtimeId) {
@@ -346,45 +419,6 @@ public class BookingController extends HttpServlet {
         long expiresAt = now + 600_000L;
         session.setAttribute(key, expiresAt);
         return expiresAt;
-    }
-
-    private List<BookingComboItem> buildComboItems(Map<Integer, Integer> comboQtyMap) {
-        List<BookingComboItem> items = new ArrayList<>();
-        if (comboQtyMap.isEmpty()) {
-            return items;
-        }
-        List<Combo> combos = comboDAO.getCombosByIds(new ArrayList<>(comboQtyMap.keySet()));
-        for (Combo c : combos) {
-            int qty = comboQtyMap.getOrDefault(c.getComboId(), 0);
-            if (qty >= 1 && qty <= MAX_QTY_PER_COMBO) {
-                BookingComboItem item = new BookingComboItem();
-                item.setCombo(c);
-                item.setQuantity(qty);
-                item.setUnitPrice(c.getPrice());
-                item.setSubtotal(c.getPrice().multiply(BigDecimal.valueOf(qty)));
-                items.add(item);
-            }
-        }
-        return items;
-    }
-
-    private static Map<Integer, Integer> parseComboData(String raw) {
-        Map<Integer, Integer> map = new LinkedHashMap<>();
-        if (raw == null || raw.trim().isEmpty()) {
-            return map;
-        }
-        for (String entry : raw.split(",")) {
-            String[] parts = entry.trim().split(":");
-            if (parts.length != 2) {
-                continue;
-            }
-            int comboId = parseIntSafe(parts[0], -1);
-            int qty = parseIntSafe(parts[1], 0);
-            if (comboId > 0 && qty >= 1 && qty <= MAX_QTY_PER_COMBO) {
-                map.put(comboId, qty);
-            }
-        }
-        return map;
     }
 
     private static String serializeComboData(List<BookingComboItem> items) {

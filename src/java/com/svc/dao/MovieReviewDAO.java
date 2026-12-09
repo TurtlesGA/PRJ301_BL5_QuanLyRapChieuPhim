@@ -15,8 +15,19 @@ public class MovieReviewDAO {
     private final DBContext dbContext = new DBContext();
 
     public List<MovieReview> getReviewsByMovieId(int movieId) {
+        return getReviewsByMovieId(movieId, 0);
+    }
+
+    public List<MovieReview> getReviewsByMovieId(int movieId, int currentUserId) {
         String sql = "SELECT mr.review_id, mr.movie_id, mr.user_id, u.full_name, u.role, "
-                + "mr.rating, mr.comment, mr.is_anonymous, mr.created_at, mr.updated_at "
+                + "mr.rating, mr.comment, mr.is_anonymous, mr.created_at, mr.updated_at, "
+                + "(SELECT COUNT(*) FROM ReviewLikes rl WHERE rl.review_id = mr.review_id) AS like_count, "
+                + "CASE WHEN EXISTS (SELECT 1 FROM ReviewLikes rl WHERE rl.review_id = mr.review_id AND rl.user_id = ?) "
+                + " THEN 1 ELSE 0 END AS liked_by_me, "
+                + "CASE WHEN EXISTS (SELECT 1 FROM Bookings b JOIN Showtimes s ON b.showtime_id = s.showtime_id "
+                + " WHERE b.user_id = mr.user_id AND s.movie_id = mr.movie_id AND b.payment_status = 'PAID' "
+                + " AND DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS TIME), s.end_time), CAST(s.show_date AS DATETIME)) <= GETDATE()) "
+                + " THEN 1 ELSE 0 END AS verified_viewer "
                 + "FROM MovieReviews mr "
                 + "JOIN Users u ON mr.user_id = u.user_id "
                 + "WHERE mr.movie_id = ? "
@@ -24,10 +35,11 @@ public class MovieReviewDAO {
         List<MovieReview> list = new ArrayList<>();
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, movieId);
+            ps.setInt(1, currentUserId);
+            ps.setInt(2, movieId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    list.add(mapReview(rs));
+                    list.add(mapReview(rs, true));
                 }
             }
         } catch (Exception e) {
@@ -47,7 +59,7 @@ public class MovieReviewDAO {
             ps.setInt(1, reviewId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return mapReview(rs);
+                    return mapReview(rs, false);
                 }
             }
         } catch (Exception e) {
@@ -148,7 +160,66 @@ public class MovieReviewDAO {
         }
     }
 
-    private MovieReview mapReview(ResultSet rs) throws SQLException {
+    public int[] toggleLike(int reviewId, int userId) {
+        String checkSql = "SELECT 1 FROM ReviewLikes WHERE review_id = ? AND user_id = ?";
+        String delSql = "DELETE FROM ReviewLikes WHERE review_id = ? AND user_id = ?";
+        String insSql = "INSERT INTO ReviewLikes (review_id, user_id) VALUES (?, ?)";
+        String countSql = "SELECT COUNT(*) FROM ReviewLikes WHERE review_id = ?";
+        try (Connection conn = dbContext.getConnection()) {
+            boolean existed = false;
+            try (PreparedStatement ps = conn.prepareStatement(checkSql)) {
+                ps.setInt(1, reviewId);
+                ps.setInt(2, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    existed = rs.next();
+                }
+            }
+            if (existed) {
+                try (PreparedStatement ps = conn.prepareStatement(delSql)) {
+                    ps.setInt(1, reviewId);
+                    ps.setInt(2, userId);
+                    ps.executeUpdate();
+                }
+            } else {
+                try (PreparedStatement ps = conn.prepareStatement(insSql)) {
+                    ps.setInt(1, reviewId);
+                    ps.setInt(2, userId);
+                    ps.executeUpdate();
+                }
+            }
+            int count = 0;
+            try (PreparedStatement ps = conn.prepareStatement(countSql)) {
+                ps.setInt(1, reviewId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        count = rs.getInt(1);
+                    }
+                }
+            }
+            return new int[]{existed ? 0 : 1, count};
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new int[]{0, 0};
+        }
+    }
+
+    public int deleteReviewsByUserAndMovie(int userId, int movieId) {
+        if (userId <= 0 || movieId <= 0) {
+            return 0;
+        }
+        String sql = "DELETE FROM MovieReviews WHERE user_id = ? AND movie_id = ?";
+        try (Connection conn = dbContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.setInt(2, movieId);
+            return ps.executeUpdate();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return 0;
+        }
+    }
+
+    private MovieReview mapReview(ResultSet rs, boolean includeExtras) throws SQLException {
         MovieReview r = new MovieReview();
         r.setReviewId(rs.getInt("review_id"));
         r.setMovieId(rs.getInt("movie_id"));
@@ -160,6 +231,11 @@ public class MovieReviewDAO {
         r.setAnonymous(rs.getBoolean("is_anonymous"));
         r.setCreatedAt(rs.getTimestamp("created_at"));
         r.setUpdatedAt(rs.getTimestamp("updated_at"));
+        if (includeExtras) {
+            r.setLikeCount(rs.getInt("like_count"));
+            r.setLikedByMe(rs.getInt("liked_by_me") == 1);
+            r.setVerifiedViewer(rs.getInt("verified_viewer") == 1);
+        }
         return r;
     }
 }

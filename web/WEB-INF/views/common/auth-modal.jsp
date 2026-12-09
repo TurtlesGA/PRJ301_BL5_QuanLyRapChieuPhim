@@ -2,14 +2,10 @@
 <div class="svc-modal-backdrop" id="svcAuthModal" aria-hidden="true">
     <div class="svc-auth-dialog" role="dialog" aria-modal="true">
         <div class="svc-auth-visual">
-            <div class="svc-logo" style="margin-bottom: 10px;">
-                <span class="svc-logo-mark">
-                    <i class="ti ti-sparkles" style="font-size: 1.4rem;"></i>
-                </span>
-                <span class="svc-logo-text">
-                    <span class="svc-logo-brand">SVC</span>
-                    <span class="svc-logo-sub">Starlight View Cinema</span>
-                </span>
+            <div class="svc-logo svc-auth-logo">
+                <img src="${pageContext.request.contextPath}/assets/images/svc-logo.jpg"
+                     alt="SVCinema" class="svc-logo-img">
+                <span class="svc-logo-wordmark">SVCinema</span>
             </div>
             <p style="font-size: 0.85rem; color: #d1d5db;">
                 IMAX · 4DX · 3D · 2D Experience

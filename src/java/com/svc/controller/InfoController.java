@@ -14,7 +14,6 @@ public class InfoController extends HttpServlet {
     private static final Set<String> VALID_PAGES = Set.of(
         "about",
         "online-utils",
-        "gift-card",
         "careers",
         "ads",
         "partners",

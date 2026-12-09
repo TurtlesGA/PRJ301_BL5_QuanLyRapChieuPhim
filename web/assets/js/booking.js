@@ -32,6 +32,10 @@
     }
 
     function startCountdown(clockEl, initialSeconds, onExpire) {
+        if (window.SVCCountdown && typeof window.SVCCountdown.startTimer === 'function') {
+            window.SVCCountdown.startTimer(clockEl, initialSeconds, onExpire);
+            return;
+        }
         if (!clockEl) return;
         const expiresAttr = Number(clockEl.getAttribute('data-expires-at') || 0);
         const targetMs = expiresAttr > 0 ? expiresAttr : (Date.now() + initialSeconds * 1000);
@@ -98,7 +102,7 @@
             rowButtons.forEach(b => {
                 const col = Number(b.getAttribute('data-col'));
                 const id = Number(b.getAttribute('data-seat-id'));
-                if (b.classList.contains('is-booked')) bookedCols.add(col);
+                if (b.classList.contains('is-booked') || b.classList.contains('is-locked-other')) bookedCols.add(col);
                 if (selectedIds.has(id)) selectedCols.push(col);
             });
             selectedCols.sort((a, b) => a - b);
@@ -151,21 +155,40 @@
             return null;
         }
 
+        const audienceSelect = document.getElementById('svcAudienceSelect');
+        const audienceInput = document.getElementById('svcAudienceInput');
+        const baseAdj = Number(matrix.getAttribute('data-base-adj') || 0);
+        const u22Adj = Number(matrix.getAttribute('data-u22-adj') || 0);
+
+        function computeDynamicPrice(btn) {
+            const rawSeatPrice = Number(btn.getAttribute('data-price') || 0);
+            const isU22 = audienceSelect && audienceSelect.value === 'U22_STUDENT';
+            const finalPrice = rawSeatPrice + baseAdj + (isU22 ? u22Adj : 0);
+            return Math.max(30000, finalPrice);
+        }
+
         function refreshSummary() {
             const selectedBtns = Array.from(matrix.querySelectorAll('.svc-seat-btn.is-selected'));
             const labels = selectedBtns.map(b => b.getAttribute('data-label'));
             const ids = selectedBtns.map(b => b.getAttribute('data-seat-id'));
-            const total = selectedBtns.reduce((sum, b) => sum + Number(b.getAttribute('data-price') || 0), 0);
+            const total = selectedBtns.reduce((sum, b) => sum + computeDynamicPrice(b), 0);
 
+            if (audienceInput && audienceSelect) {
+                audienceInput.value = audienceSelect.value;
+            }
             selectedIdsInput.value = ids.join(',');
             selectedTextEl.textContent = labels.length ? labels.join(', ') : '--';
             totalTextEl.textContent = formatCurrency(total);
             submitBtn.disabled = labels.length === 0;
         }
 
+        if (audienceSelect) {
+            audienceSelect.addEventListener('change', refreshSummary);
+        }
+
         matrix.addEventListener('click', (e) => {
             const btn = e.target.closest('.svc-seat-btn');
-            if (!btn || btn.disabled || btn.classList.contains('is-booked')) return;
+            if (!btn || btn.disabled || btn.classList.contains('is-booked') || btn.classList.contains('is-locked-other')) return;
 
             const seatId = Number(btn.getAttribute('data-seat-id'));
             const row = btn.getAttribute('data-row');
@@ -195,15 +218,43 @@
         });
 
         startCountdown(clockEl, SEAT_HOLD_SECONDS, () => {
+            const showtimeId = matrix.getAttribute('data-showtime-id');
+            if (showtimeId && navigator.sendBeacon) {
+                const ctx = typeof window.SVC_CONTEXT_PATH === 'string' ? window.SVC_CONTEXT_PATH : '';
+                navigator.sendBeacon(ctx + '/api/seats/unlock', new URLSearchParams({ showtimeId: String(showtimeId) }));
+            }
             alert(t('booking.errTimeExpired', 'Đã hết 10 phút giữ ghế. Vui lòng chọn lại suất chiếu!'));
             const expireUrl = timerBox ? timerBox.getAttribute('data-expire-url') : '';
             if (expireUrl) window.location.href = expireUrl;
         });
     }
 
+    function setupAutoUnlockOnLeave(formEl) {
+        if (!formEl) return;
+        const showtimeInput = formEl.querySelector('input[name="showtimeId"]');
+        const showtimeId = showtimeInput ? showtimeInput.value : '';
+        if (!showtimeId) return;
+
+        let isAdvancing = false;
+        formEl.addEventListener('submit', () => {
+            isAdvancing = true;
+        });
+
+        window.addEventListener('pagehide', () => {
+            if (isAdvancing) return;
+            const ctx = typeof window.SVC_CONTEXT_PATH === 'string' ? window.SVC_CONTEXT_PATH : '';
+            const payload = new URLSearchParams({ showtimeId: String(showtimeId) });
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon(ctx + '/api/seats/unlock', payload);
+            }
+        });
+    }
+
     function setupCheckout() {
         const form = document.getElementById('svcCheckoutForm');
         if (!form) return;
+
+        setupAutoUnlockOnLeave(form);
 
         const agreeBox = document.getElementById('svcAgreeTermsCheckbox');
         const payBtn = document.getElementById('svcConfirmPayBtn');
@@ -231,7 +282,7 @@
     }
 
     function setupComboSelection() {
-        const list = document.getElementById('svcComboList');
+        const list = document.getElementById('svcComboList') || document.getElementById('svcStandaloneComboList');
         if (!list) return;
 
         const MAX_COMBO_QTY = 8;
@@ -241,12 +292,25 @@
         const comboDataInput = document.getElementById('svcComboDataInput');
         const comboClockEl = document.getElementById('svcComboCountdown');
         const comboTimerBox = document.getElementById('svcComboTimerBox');
+        const standaloneSubmitBtn = document.getElementById('svcStandaloneContinueBtn');
+        const bookingComboForm = document.querySelector('form[action*="/booking/checkout"]');
+        if (bookingComboForm) {
+            setupAutoUnlockOnLeave(bookingComboForm);
+        }
 
-        startCountdown(comboClockEl, SEAT_HOLD_SECONDS, () => {
-            alert(t('booking.errTimeExpired', 'Đã hết 10 phút giữ ghế. Vui lòng chọn lại suất chiếu!'));
-            const expireUrl = comboTimerBox ? comboTimerBox.getAttribute('data-expire-url') : '';
-            if (expireUrl) window.location.href = expireUrl;
-        });
+        if (comboClockEl) {
+            startCountdown(comboClockEl, SEAT_HOLD_SECONDS, () => {
+                const comboForm = document.querySelector('form[action*="/booking/checkout"]');
+                const stInp = comboForm ? comboForm.querySelector('input[name="showtimeId"]') : null;
+                if (stInp && stInp.value && navigator.sendBeacon) {
+                    const ctx = typeof window.SVC_CONTEXT_PATH === 'string' ? window.SVC_CONTEXT_PATH : '';
+                    navigator.sendBeacon(ctx + '/api/seats/unlock', new URLSearchParams({ showtimeId: String(stInp.value) }));
+                }
+                alert(t('booking.errTimeExpired', 'Đã hết 10 phút giữ ghế. Vui lòng chọn lại suất chiếu!'));
+                const expireUrl = comboTimerBox ? comboTimerBox.getAttribute('data-expire-url') : '';
+                if (expireUrl) window.location.href = expireUrl;
+            });
+        }
 
         function recalculate() {
             let comboTotal = 0;
@@ -263,6 +327,7 @@
             if (comboDataInput) comboDataInput.value = entries.join(',');
             if (comboTotalEl) comboTotalEl.textContent = formatCurrency(comboTotal);
             if (grandTotalEl) grandTotalEl.textContent = formatCurrency(ticketTotal + comboTotal);
+            if (standaloneSubmitBtn) standaloneSubmitBtn.disabled = entries.length === 0;
         }
 
         list.addEventListener('click', (e) => {

@@ -21,9 +21,8 @@
             window.history.pushState({ page: targetPage }, '', url.toString());
         }
 
-        const article = document.getElementById('svcInfoArticle');
-        if (article) {
-            article.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.scrollY > 0) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         if (window.innerWidth <= 860) {

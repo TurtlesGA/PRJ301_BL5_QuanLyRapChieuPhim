@@ -2,9 +2,6 @@
     'use strict';
 
     document.addEventListener('DOMContentLoaded', () => {
-        const dropdown = document.getElementById('svcGenreDropdown');
-        const trigger = document.getElementById('svcGenreTrigger');
-        const genreInput = document.getElementById('svcGenreInput');
         const form = document.getElementById('svcMoviesFilterForm');
 
         if (form) {
@@ -24,39 +21,70 @@
             });
         }
 
-        if (!dropdown || !trigger || !genreInput || !form) return;
+        const dropdownConfigs = [
+            {
+                dropdown: document.getElementById('svcGenreDropdown'),
+                trigger: document.getElementById('svcGenreTrigger'),
+                input: document.getElementById('svcGenreInput'),
+                optionSelector: '.svc-genre-option:not(.svc-age-option)',
+                attr: 'data-genre'
+            },
+            {
+                dropdown: document.getElementById('svcAgeRatingDropdown'),
+                trigger: document.getElementById('svcAgeRatingTrigger'),
+                input: document.getElementById('svcAgeRatingInput'),
+                optionSelector: '.svc-age-option',
+                attr: 'data-age-rating'
+            }
+        ].filter(c => c.dropdown && c.trigger && c.input);
 
-        function setOpen(open) {
-            dropdown.classList.toggle('open', open);
-            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (!form || dropdownConfigs.length === 0) return;
+
+        function setOpen(cfg, open) {
+            cfg.dropdown.classList.toggle('open', open);
+            cfg.trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
 
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setOpen(!dropdown.classList.contains('open'));
-        });
-
-        dropdown.querySelectorAll('.svc-genre-option').forEach(btn => {
-            btn.addEventListener('click', () => {
-                genreInput.value = btn.getAttribute('data-genre') || '';
-                setOpen(false);
-                if (typeof form.requestSubmit === 'function') {
-                    form.requestSubmit();
-                } else {
-                    form.submit();
+        function closeAll(exceptDropdown) {
+            dropdownConfigs.forEach(cfg => {
+                if (cfg.dropdown !== exceptDropdown) {
+                    setOpen(cfg, false);
                 }
+            });
+        }
+
+        dropdownConfigs.forEach(cfg => {
+            cfg.trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = !cfg.dropdown.classList.contains('open');
+                closeAll(cfg.dropdown);
+                setOpen(cfg, willOpen);
+            });
+
+            cfg.dropdown.querySelectorAll(cfg.optionSelector).forEach(btn => {
+                btn.addEventListener('click', () => {
+                    cfg.input.value = btn.getAttribute(cfg.attr) || '';
+                    setOpen(cfg, false);
+                    if (typeof form.requestSubmit === 'function') {
+                        form.requestSubmit();
+                    } else {
+                        form.submit();
+                    }
+                });
             });
         });
 
         document.addEventListener('click', (e) => {
-            if (!dropdown.contains(e.target)) {
-                setOpen(false);
-            }
+            dropdownConfigs.forEach(cfg => {
+                if (!cfg.dropdown.contains(e.target)) {
+                    setOpen(cfg, false);
+                }
+            });
         });
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                setOpen(false);
+                closeAll(null);
             }
         });
     });

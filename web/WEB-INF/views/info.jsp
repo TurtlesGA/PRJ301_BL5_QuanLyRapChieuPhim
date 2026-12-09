@@ -14,8 +14,6 @@
                        class="svc-info-nav-link ${activeInfoPage == 'about' ? 'active' : ''}" data-i18n="footer.about">Giới Thiệu</a>
                     <a href="${pageContext.request.contextPath}/info?page=online-utils" data-info-page="online-utils"
                        class="svc-info-nav-link ${activeInfoPage == 'online-utils' ? 'active' : ''}" data-i18n="footer.onlineUtils">Tiện Ích Online</a>
-                    <a href="${pageContext.request.contextPath}/info?page=gift-card" data-info-page="gift-card"
-                       class="svc-info-nav-link ${activeInfoPage == 'gift-card' ? 'active' : ''}" data-i18n="footer.giftCard">Thẻ Quà Tặng</a>
                     <a href="${pageContext.request.contextPath}/info?page=careers" data-info-page="careers"
                        class="svc-info-nav-link ${activeInfoPage == 'careers' ? 'active' : ''}" data-i18n="footer.careers">Tuyển Dụng</a>
                     <a href="${pageContext.request.contextPath}/info?page=ads" data-info-page="ads"
@@ -79,41 +77,6 @@
                     </div>
                 </section>
 
-                <section class="svc-info-panel ${activeInfoPage == 'gift-card' ? 'active' : ''}" data-info-panel="gift-card">
-                    <header class="svc-info-header">
-                        <span class="svc-info-kicker">SVC GIFTING</span>
-                        <h1 class="svc-info-title" data-i18n="footer.giftCard">Thẻ Quà Tặng SVC</h1>
-                    </header>
-                    <div class="svc-info-prose">
-                        <div class="svc-lang-vi">
-                            <p>Thẻ Quà Tặng Starlight View Cinema (SVC Gift Card &amp; SVC eGift) là món quà tinh tế dành tặng người thân, bạn bè hoặc đối tác doanh nghiệp trong các dịp đặc biệt.</p>
-                            <div class="svc-info-grid-blocks">
-                                <div class="svc-info-block">
-                                    <h3>Mệnh Giá Linh Hoạt</h3>
-                                    <p>Hỗ trợ các mệnh giá từ 100.000đ, 200.000đ, 300.000đ, 500.000đ đến 1.000.000đ, sử dụng thanh toán vé xem phim và bắp nước.</p>
-                                </div>
-                                <div class="svc-info-block">
-                                    <h3>Hiệu Lực Toàn Hệ Thống</h3>
-                                    <p>Áp dụng tại tất cả các cụm rạp SVC trên toàn quốc và trên cổng đặt vé trực tuyến trong thời hạn 12 tháng.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="svc-lang-en">
-                            <p>Starlight View Cinema Gift Cards (SVC Gift Card &amp; SVC eGift) are thoughtful presents for family, friends, or corporate partners on special occasions.</p>
-                            <div class="svc-info-grid-blocks">
-                                <div class="svc-info-block">
-                                    <h3>Flexible Denominations</h3>
-                                    <p>Available in 100,000 VND, 200,000 VND, 300,000 VND, 500,000 VND, and 1,000,000 VND for movie tickets and concessions.</p>
-                                </div>
-                                <div class="svc-info-block">
-                                    <h3>Nationwide Validity</h3>
-                                    <p>Redeemable at all SVC Cinemas nationwide and on the online booking portal within 12 months.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
                 <section class="svc-info-panel ${activeInfoPage == 'careers' ? 'active' : ''}" data-info-panel="careers">
                     <jsp:include page="/WEB-INF/views/info/careers.jsp"/>
                 </section>
@@ -171,5 +134,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/info.js?v=20"></script>
+<script src="${pageContext.request.contextPath}/assets/js/info.js?v=21"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

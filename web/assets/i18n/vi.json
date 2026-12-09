@@ -14,6 +14,8 @@
     "member": "Thành viên",
     "accountInfo": "Thông Tin Tài Khoản",
     "myTickets": "Vé Của Tôi",
+    "watchlist": "Phim Quan Tâm",
+    "combos": "Bắp Nước",
     "transactionHistory": "Lịch Sử Giao Dịch",
     "logout": "Đăng xuất"
   },
@@ -24,8 +26,8 @@
     "watchTrailer": "Xem Chi Tiết",
     "nowShowingTitle": "PHIM ĐANG CHIẾU",
     "comingSoonTitle": "PHIM SẮP CHIẾU",
-    "viewAllMovies": "Xem Tất Cả Phim",
-    "formatsTitle": "CÔNG NGHỆ CHIẾU PHIM SVC",
+    "viewAllNowShowing": "Xem tất cả phim đang chiếu",
+    "viewAllComingSoon": "Xem tất cả phim sắp chiếu",
     "minutes": "phút",
     "releaseLabel": "Khởi chiếu:",
     "seatsLabel": "ghế",
@@ -46,8 +48,7 @@
     "tabTrailer": "Trailer",
     "tabGallery": "Gallery",
     "tabCast": "Diễn viên",
-    "tabReviews": "Đánh giá",
-    "tabRecommend": "Đề xuất"
+    "tabReviews": "Đánh giá"
   },
   "reviews": {
     "summaryLabel": "Điểm đánh giá từ khán giả",
@@ -56,8 +57,6 @@
     "anonymousLabel": "Đăng ẩn danh (che tên)",
     "commentPlaceholder": "Chia sẻ cảm nhận của bạn về bộ phim (tối thiểu 3 ký tự)...",
     "submitBtn": "Gửi Đánh Giá",
-    "guestNotice": "Vui lòng đăng nhập tài khoản SVC để viết đánh giá phim.",
-    "loginToReview": "Đăng nhập ngay",
     "empty": "Chưa có đánh giá nào cho phim này. Hãy là người đầu tiên chia sẻ cảm nhận!",
     "anonymousUser": "Khán giả ẩn danh",
     "youTag": "(Bạn)",
@@ -69,7 +68,35 @@
     "errMinLen": "Nội dung đánh giá phải có ít nhất 3 ký tự.",
     "deleteConfirmTitle": "Xóa đánh giá này?",
     "deleteConfirmText": "Bạn có chắc chắn muốn xóa bình luận này không?",
-    "deleteConfirmYes": "Đồng ý xóa"
+    "deleteConfirmYes": "Đồng ý xóa",
+    "verifiedBadge": "Đã mua vé",
+    "helpfulBtn": "Hữu ích",
+    "waitShowtimeEnd": "Bạn đã mua vé phim này! Tính năng đánh giá sẽ mở sau khi suất chiếu kết thúc ({time}).",
+    "verifiedViewerOnly": "Chỉ tài khoản đã mua vé và xem xong phim này mới được viết đánh giá."
+  },
+  "combos": {
+    "pageTitle": "ĐẶT COMBO BẮP NƯỚC RIÊNG",
+    "pageSubtitle": "Đặt trước combo bắp nước không cần mua vé, nhận mã QR lấy đồ nhanh tại quầy SVC! (Tối đa 8 phần mỗi món)",
+    "resultPaidTitle": "Đặt Bắp Nước Thành Công!",
+    "resultPaidDesc": "Vui lòng đưa mã nhận đồ bên dưới cho nhân viên tại quầy F&B SVC.",
+    "pickupCodeLabel": "Mã nhận đồ tại quầy",
+    "orderMoreBtn": "Đặt Thêm Bắp Nước",
+    "downloadPdfBtn": "Tải phiếu PDF",
+    "pdfLinkShort": "Tải phiếu PDF",
+    "myComboOrdersTitle": "Đơn Bắp Nước Riêng",
+    "cancelOrderBtn": "Hủy Đơn"
+  },
+  "watchlist": {
+    "toggleBtn": "Quan tâm",
+    "pageTitle": "Phim Quan Tâm & Nhắc Lịch Chiếu",
+    "emptyTitle": "Chưa có phim quan tâm",
+    "emptyDesc": "Bấm biểu tượng trái tim ở các phim sắp chiếu hoặc đang chiếu để lưu vào danh sách nhắc lịch."
+  },
+  "ageWarning": {
+    "title": "Xác nhận độ tuổi xem phim ({rating})",
+    "desc": "Phim này có giới hạn độ tuổi từ {age} tuổi trở lên. Vui lòng xác nhận bạn đủ độ tuổi theo quy định khi mua vé và vào rạp.",
+    "confirmBtn": "Tôi xác nhận đủ {age} tuổi",
+    "cancelBtn": "Quay lại"
   },
   "movies": {
     "pageTitle": "DANH SÁCH PHIM SVC",
@@ -80,6 +107,8 @@
     "titleSearchPlaceholder": "Tìm kiếm nội dung tên phim",
     "genreLabel": "Thể loại",
     "genreAll": "Tất cả thể loại",
+    "ageRatingLabel": "Phân loại",
+    "ageRatingAll": "Tất cả phân loại",
     "clearFilter": "Xóa bộ lọc",
     "genres": {
       "action": "Hành Động",
@@ -112,24 +141,11 @@
     "hotlineLabel": "Hotline:",
     "viewMap": "XEM BẢN ĐỒ",
     "contactSvc": "LIÊN HỆ SVC",
-    "mapTitle": "Bản Đồ Rạp",
     "openGoogleMaps": "Mở trên Google Maps",
     "contactTitle": "Liên Hệ Starlight View Cinema",
     "contactSubtitle": "Hỗ trợ đặt vé, sự kiện doanh nghiệp & góp ý dịch vụ",
     "contactEmail": "Email hỗ trợ: support@svc.vn",
     "contactHours": "Giờ làm việc: 08:00 - 23:00 hàng ngày"
-  },
-  "rules": {
-    "pageTitle": "SVC RULE & QUY ĐỊNH RẠP",
-    "subtitle": "Tiêu chuẩn trải nghiệm điện ảnh văn minh tại hệ thống Starlight View Cinema",
-    "r1Title": "1. Quy định độ tuổi xem phim",
-    "r1Desc": "Khán giả vui lòng mang theo giấy tờ tùy thân khi xem các phim phân loại T13, T16, T18. Phim phân loại P dành cho mọi lứa tuổi.",
-    "r2Title": "2. Giữ trật tự & không quay phim",
-    "r2Desc": "Vui lòng chuyển điện thoại sang chế độ im lặng. Nghiêm cấm quay phim, chụp ảnh màn hình chiếu dưới mọi hình thức.",
-    "r3Title": "3. Đồ ăn & thức uống",
-    "r3Desc": "Chỉ mang bắp, nước mua tại quầy SVC vào phòng chiếu nhằm đảm bảo vệ sinh và trải nghiệm không mùi cho khán giả.",
-    "r4Title": "4. Chính sách đổi/hoàn vé",
-    "r4Desc": "Vé đã thanh toán thành công không hỗ trợ hoàn tiền. Quý khách có thể đổi suất chiếu trước giờ chiếu tối thiểu 120 phút tại quầy."
   },
   "auth": {
     "loginTitle": "Đăng nhập",
@@ -170,7 +186,6 @@
     "col1Title": "SVC Việt Nam",
     "about": "Giới Thiệu",
     "onlineUtils": "Tiện Ích Online",
-    "giftCard": "Thẻ Quà Tặng",
     "careers": "Tuyển Dụng",
     "ads": "Liên Hệ Quảng Cáo SVC",
     "partners": "Dành cho đối tác",
@@ -192,11 +207,7 @@
     "rights": "Hotline: 1900 6017 · © 2026 Starlight View Cinema (SVC). All rights reserved."
   },
   "info": {
-    "sidebarTitle": "THÔNG TIN SVC",
-    "aboutTitle": "Giới Thiệu Starlight View Cinema (SVC)",
-    "aboutP1": "Starlight View Cinema (SVC) là hệ thống cụm rạp chiếu phim thế hệ mới tại Việt Nam, tiên phong kiến tạo không gian điện ảnh chuẩn quốc tế kết hợp công nghệ trình chiếu IMAX, 4DX, 3D và 2D sắc nét cùng hệ thống âm thanh vòm sống động.",
-    "aboutP2": "Với sứ mệnh mang điện ảnh đỉnh cao đến gần hơn với khán giả tại Hà Nội, TP. Hồ Chí Minh và Hải Phòng, SVC không ngừng đầu tư cơ sở vật chất hiện đại, ghế ngồi công thái học và dịch vụ chăm sóc khách hàng tận tâm.",
-    "aboutP3": "Bên cạnh các suất chiếu bom tấn thương mại, SVC còn đồng hành cùng các liên hoan phim độc lập, chương trình đào tạo nhà làm phim trẻ và các sự kiện văn hóa cộng đồng trên toàn quốc."
+    "sidebarTitle": "THÔNG TIN SVC"
   },
   "account": {
     "memberPortal": "THÀNH VIÊN SVC",
@@ -274,6 +285,7 @@
     "movieInfoTitle": "Thông tin phim",
     "movieLabel": "Phim",
     "showDateTimeLabel": "Ngày giờ chiếu",
+    "seatLabel": "Ghế",
     "seatsLabel": "Ghế",
     "formatLabel": "Định dạng",
     "roomLabel": "Phòng chiếu",
@@ -283,7 +295,6 @@
     "colTotal": "Tổng tiền",
     "paymentMethodTitle": "Phương thức thanh toán",
     "costTitle": "Chi phí",
-    "subtotalLabel": "Thanh toán",
     "feeLabel": "Phí",
     "grandTotalLabel": "Tổng cộng",
     "agreePrefix": "Tôi xác nhận các thông tin đã chính xác và đồng ý với",
@@ -306,12 +317,23 @@
     "errNoGapBetween": "Vui lòng chọn ghế liền kề trên cùng hàng, không bỏ trống ghế ở giữa.",
     "errSingleEdge": "Không được để trống 1 ghế lẻ ngoài cùng.",
     "errSingleBookedGap": "Không được để trống 1 ghế lẻ ở giữa các ghế đã đặt.",
-    "errTimeExpired": "Đã hết 10 phút giữ ghế. Vui lòng chọn lại suất chiếu!"
+    "errTimeExpired": "Đã hết 10 phút giữ ghế. Vui lòng chọn lại suất chiếu!",
+    "downloadPdfBtn": "Tải vé PDF",
+    "legendLocked": "Đang được giữ",
+    "pricingActiveLabel": "Giá vé động:",
+    "audienceLabel": "Đối tượng:",
+    "audienceStandard": "Người lớn (Chuẩn)",
+    "audienceU22": "U22 / Học sinh - Sinh viên"
   },
   "tickets": {
     "pageTitle": "Lịch Sử Đặt Vé Của Bạn",
     "emptyTitle": "Bạn chưa có vé nào",
     "emptyDesc": "Các vé bạn đặt hoặc đang chờ thanh toán sẽ hiển thị tại đây.",
+    "filterAll": "Tất cả",
+    "viewMyTicketsBtn": "Xem Vé Của Tôi",
+    "filterPending": "Chờ thanh toán",
+    "filterPaid": "Đã thanh toán",
+    "filterCancelled": "Đã hủy",
     "statusPending": "Chờ thanh toán",
     "statusPaid": "Đã thanh toán",
     "statusCancelled": "Đã hủy",
@@ -319,6 +341,7 @@
     "cancelBtn": "Hủy Vé",
     "payNowLink": "Thanh toán ngay",
     "showtimePrefix": "Suất chiếu:",
+    "seatPrefix": "Ghế:",
     "seatsPrefix": "Ghế:",
     "totalLabel": "Tổng tiền:",
     "bookedAtPrefix": "Đặt lúc:",

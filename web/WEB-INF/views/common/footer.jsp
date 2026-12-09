@@ -7,7 +7,6 @@
                 <ul class="svc-footer-links">
                     <li><a href="${pageContext.request.contextPath}/info?page=about" data-i18n="footer.about">Giới Thiệu</a></li>
                     <li><a href="${pageContext.request.contextPath}/info?page=online-utils" data-i18n="footer.onlineUtils">Tiện Ích Online</a></li>
-                    <li><a href="${pageContext.request.contextPath}/info?page=gift-card" data-i18n="footer.giftCard">Thẻ Quà Tặng</a></li>
                     <li><a href="${pageContext.request.contextPath}/info?page=careers" data-i18n="footer.careers">Tuyển Dụng</a></li>
                     <li><a href="${pageContext.request.contextPath}/info?page=ads" data-i18n="footer.ads">Liên Hệ Quảng Cáo SVC</a></li>
                     <li><a href="${pageContext.request.contextPath}/info?page=partners" data-i18n="footer.partners">Dành cho đối tác</a></li>
@@ -62,8 +61,10 @@
 
 <jsp:include page="/WEB-INF/views/common/auth-modal.jsp"/>
 
-<script src="${pageContext.request.contextPath}/assets/js/i18n.js?v=25"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="${pageContext.request.contextPath}/assets/js/i18n.js?v=37"></script>
 <script src="${pageContext.request.contextPath}/assets/js/auth-modal.js?v=14"></script>
-<script src="${pageContext.request.contextPath}/assets/js/countdown.js?v=14"></script>
+<script src="${pageContext.request.contextPath}/assets/js/countdown.js?v=15"></script>
+<script src="${pageContext.request.contextPath}/assets/js/age-warning.js?v=3"></script>
 </body>
 </html>

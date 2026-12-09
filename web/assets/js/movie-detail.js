@@ -180,6 +180,7 @@
 
         const ctx = (typeof window.SVC_CONTEXT_PATH === 'string') ? window.SVC_CONTEXT_PATH : '';
         let currentPage = 1;
+        let lastReviewData = null;
 
         function t(key, fallback) {
             if (window.SVCI18n && typeof window.SVCI18n.t === 'function') {
@@ -282,6 +283,8 @@
 
             const anonName = t('reviews.anonymousUser', 'Kh\u00e1n gi\u1ea3 \u1ea9n danh');
             const youLabel = t('reviews.youTag', '(B\u1ea1n)');
+            const verifiedLabel = t('reviews.verifiedBadge', '\u0110\u00e3 mua v\u00e9');
+            const helpfulLabel = t('reviews.helpfulBtn', 'H\u1eefu \u00edch');
             const editedLabel = t('reviews.editedTag', '\u0110\u00e3 ch\u1ec9nh s\u1eeda');
             const editBtnLabel = t('reviews.editBtn', 'S\u1eeda');
             const delBtnLabel = t('reviews.deleteBtn', 'X\u00f3a');
@@ -293,17 +296,24 @@
                 const roleBadge = r.displayRole
                     ? '<span class="svc-review-role-tag">' + escapeHtml(r.displayRole) + '</span>'
                     : '';
+                const verifiedBadge = r.verifiedViewer
+                    ? '<span class="svc-verified-badge"><i class="ti ti-circle-check"></i> ' + escapeHtml(verifiedLabel) + '</span>'
+                    : '';
                 const nameHtml = r.anonymous
-                    ? '<span class="svc-review-author is-anon"><i class="ti ti-eye-off"></i> ' + escapeHtml(anonName) + '</span>' + roleBadge
-                    : '<span class="svc-review-author">' + escapeHtml(r.displayName) + '</span>' + roleBadge;
+                    ? '<span class="svc-review-author is-anon"><i class="ti ti-eye-off"></i> ' + escapeHtml(anonName) + '</span>' + roleBadge + verifiedBadge
+                    : '<span class="svc-review-author">' + escapeHtml(r.displayName) + '</span>' + roleBadge + verifiedBadge;
                 const ownerBadge = r.isOwner ? '<span class="svc-review-you-tag">' + escapeHtml(youLabel) + '</span>' : '';
                 const editedBadge = r.updatedAt ? '<span class="svc-review-edited">(' + escapeHtml(editedLabel) + ')</span>' : '';
-                const actionsHtml = (r.canEdit || r.canDelete)
-                    ? '<div class="svc-review-actions">' +
+                const likeBtnHtml =
+                    '<button type="button" class="svc-review-like-btn ' + (r.likedByMe ? 'is-liked' : '') + '" data-rid="' + r.reviewId + '">' +
+                        '<i class="ti ti-thumb-up"></i> <span>' + escapeHtml(helpfulLabel) + '</span> (<span class="svc-like-cnt">' + Number(r.likeCount || 0) + '</span>)' +
+                    '</button>';
+                const actionsHtml =
+                    '<div class="svc-review-actions">' +
+                        likeBtnHtml +
                         (r.canEdit ? '<button type="button" class="svc-review-act-btn svc-rev-edit-trigger" data-rid="' + r.reviewId + '"><i class="ti ti-edit"></i> ' + escapeHtml(editBtnLabel) + '</button>' : '') +
                         (r.canDelete ? '<button type="button" class="svc-review-act-btn is-danger svc-rev-delete-trigger" data-rid="' + r.reviewId + '"><i class="ti ti-trash"></i> ' + escapeHtml(delBtnLabel) + '</button>' : '') +
-                      '</div>'
-                    : '';
+                    '</div>';
 
                 let starPickers = '';
                 for (let i = 1; i <= 5; i++) {
@@ -348,6 +358,26 @@
             renderPagination(data);
         }
 
+        function syncWriteEligibility(data) {
+            if (!isLoggedIn || !form) return;
+            const eligible = data && data.canWriteReview !== false;
+            if (commentEl) commentEl.disabled = !eligible;
+            if (submitBtn) submitBtn.disabled = !eligible;
+            if (anonEl) anonEl.disabled = !eligible;
+            if (!eligible) {
+                const reason = data ? data.reviewBlockReason : 'NO_TICKET';
+                const msg = reason === 'WAITING_SHOWTIME'
+                    ? t('reviews.waitShowtimeEnd',
+                        'B\u1ea1n \u0111\u00e3 mua v\u00e9 phim n\u00e0y! T\u00ednh n\u0103ng \u0111\u00e1nh gi\u00e1 s\u1ebd m\u1edf sau khi su\u1ea5t chi\u1ebfu k\u1ebft th\u00fac ({time}).')
+                        .replace('{time}', (data && data.eligibleAfter) ? data.eligibleAfter : '')
+                    : t('reviews.verifiedViewerOnly',
+                        'Ch\u1ec9 t\u00e0i kho\u1ea3n \u0111\u00e3 mua v\u00e9 v\u00e0 xem xong phim n\u00e0y m\u1edbi \u0111\u01b0\u1ee3c vi\u1ebft \u0111\u00e1nh gi\u00e1.');
+                showFormAlert(alertEl, msg);
+            } else {
+                showFormAlert(alertEl, '');
+            }
+        }
+
         function loadReviews(page) {
             const targetPage = page || 1;
             fetch(ctx + '/api/reviews?movieId=' + encodeURIComponent(movieId) + '&page=' + targetPage + '&_t=' + Date.now(), {
@@ -358,12 +388,21 @@
                 .then((data) => {
                     if (data && data.success) {
                         currentPage = data.page || 1;
+                        lastReviewData = data;
                         updateStats(data.formattedAvgRating, data.totalCount);
+                        syncWriteEligibility(data);
                         renderReviews(data);
                     }
                 })
                 .catch(() => {});
         }
+
+        window.addEventListener('svc:langChanged', () => {
+            if (lastReviewData) {
+                syncWriteEligibility(lastReviewData);
+                renderReviews(lastReviewData);
+            }
+        });
 
         bindStarPicker(createPicker);
 
@@ -441,6 +480,31 @@
 
         if (listEl) {
             listEl.addEventListener('click', (e) => {
+                const likeBtn = e.target.closest('.svc-review-like-btn');
+                if (likeBtn) {
+                    const rid = likeBtn.getAttribute('data-rid');
+                    if (!isLoggedIn) {
+                        openLoginModal();
+                        return;
+                    }
+                    fetch(ctx + '/api/reviews/like', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                        credentials: 'same-origin',
+                        body: new URLSearchParams({ reviewId: rid }).toString()
+                    })
+                        .then((r) => r.json())
+                        .then((d) => {
+                            if (d && d.success) {
+                                likeBtn.classList.toggle('is-liked', Boolean(d.liked));
+                                const cnt = likeBtn.querySelector('.svc-like-cnt');
+                                if (cnt) cnt.textContent = String(d.likeCount || 0);
+                            }
+                        })
+                        .catch(() => {});
+                    return;
+                }
+
                 const editBtn = e.target.closest('.svc-rev-edit-trigger');
                 if (editBtn) {
                     const card = editBtn.closest('.svc-review-card');

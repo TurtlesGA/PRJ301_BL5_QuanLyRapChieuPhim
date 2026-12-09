@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=46">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=64">
     <script>
         window.SVC_CONTEXT_PATH = '${pageContext.request.contextPath}';
         (function () {
@@ -79,6 +79,12 @@
             </div>
 
             <div class="svc-nav-item">
+                <a href="${pageContext.request.contextPath}/combos" class="svc-nav-trigger">
+                    <span data-i18n="nav.combos">Bắp Nước</span>
+                </a>
+            </div>
+
+            <div class="svc-nav-item">
                 <a href="javascript:void(0)" class="svc-nav-trigger">
                     <span data-i18n="nav.more">Xem Thêm</span>
                     <i class="ti ti-chevron-down" style="font-size: 0.85rem;"></i>
@@ -126,6 +132,10 @@
                             <a href="${pageContext.request.contextPath}/account?tab=tickets" class="svc-user-nav-link">
                                 <i class="ti ti-ticket"></i>
                                 <span data-i18n="nav.myTickets">Vé Của Tôi</span>
+                            </a>
+                            <a href="${pageContext.request.contextPath}/account?tab=watchlist" class="svc-user-nav-link">
+                                <i class="ti ti-heart"></i>
+                                <span data-i18n="nav.watchlist">Phim Quan Tâm</span>
                             </a>
                             <a href="${pageContext.request.contextPath}/account?tab=transactions" class="svc-user-nav-link">
                                 <i class="ti ti-receipt"></i>
@@ -211,6 +221,13 @@
         </div>
 
         <div class="svc-mobile-acc">
+            <a href="${pageContext.request.contextPath}/combos" class="svc-mobile-acc-trigger svc-mobile-direct-link">
+                <span data-i18n="nav.combos">Bắp Nước</span>
+                <i class="ti ti-cup"></i>
+            </a>
+        </div>
+
+        <div class="svc-mobile-acc">
             <button type="button" class="svc-mobile-acc-trigger">
                 <span data-i18n="nav.more">Xem Thêm</span>
                 <i class="ti ti-chevron-down"></i>
@@ -255,6 +272,10 @@
                     <a href="${pageContext.request.contextPath}/account?tab=tickets" class="svc-mobile-link">
                         <i class="ti ti-ticket"></i>
                         <span data-i18n="nav.myTickets">Vé Của Tôi</span>
+                    </a>
+                    <a href="${pageContext.request.contextPath}/account?tab=watchlist" class="svc-mobile-link">
+                        <i class="ti ti-heart"></i>
+                        <span data-i18n="nav.watchlist">Phim Quan Tâm</span>
                     </a>
                     <a href="${pageContext.request.contextPath}/account?tab=transactions" class="svc-mobile-link">
                         <i class="ti ti-receipt"></i>

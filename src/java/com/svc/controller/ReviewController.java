@@ -1,5 +1,6 @@
 package com.svc.controller;
 
+import com.svc.dao.BookingDAO;
 import com.svc.dao.MovieReviewDAO;
 import com.svc.model.MovieReview;
 import com.svc.model.User;
@@ -20,7 +21,8 @@ import java.util.Locale;
     "/api/reviews",
     "/api/reviews/create",
     "/api/reviews/update",
-    "/api/reviews/delete"
+    "/api/reviews/delete",
+    "/api/reviews/like"
 })
 public class ReviewController extends HttpServlet {
 
@@ -29,6 +31,7 @@ public class ReviewController extends HttpServlet {
     private static final int MAX_COMMENT_LEN = 1000;
 
     private final MovieReviewDAO reviewDAO = new MovieReviewDAO();
+    private final BookingDAO bookingDAO = new BookingDAO();
     private final ProfanityFilterService profanityFilter = ProfanityFilterService.getInstance();
 
     @Override
@@ -42,10 +45,20 @@ public class ReviewController extends HttpServlet {
 
         HttpSession session = request.getSession(false);
         User currentUser = session != null ? (User) session.getAttribute("currentUser") : null;
+        int currentUserId = currentUser != null ? currentUser.getUserId() : 0;
         boolean isAdmin = isRole(currentUser, "ADMIN");
         boolean canSeeRoleBadges = isStaffOrAdmin(currentUser);
+        BookingDAO.ReviewEligibility elig = currentUser != null && !canSeeRoleBadges
+                ? bookingDAO.checkReviewEligibility(currentUserId, movieId)
+                : null;
+        boolean canWriteReview = currentUser != null
+                && (canSeeRoleBadges || (elig != null && BookingDAO.ReviewEligibility.ELIGIBLE.equals(elig.getStatus())));
+        String reviewBlockReason = (currentUser == null || canWriteReview)
+                ? "NONE"
+                : (elig != null ? elig.getStatus() : BookingDAO.ReviewEligibility.NO_TICKET);
+        String eligibleAfter = (elig != null && !canWriteReview) ? elig.getEligibleAfter() : "";
 
-        List<MovieReview> all = reviewDAO.getReviewsByMovieId(movieId);
+        List<MovieReview> all = reviewDAO.getReviewsByMovieId(movieId, currentUserId);
         int totalCount = all.size();
         double avgRating = computeAverageRating(all);
         int totalPages = Math.max(1, (int) Math.ceil((double) totalCount / PAGE_SIZE));
@@ -85,6 +98,9 @@ public class ReviewController extends HttpServlet {
                     .append("\"isOwner\":").append(isOwner).append(',')
                     .append("\"canEdit\":").append(canEdit).append(',')
                     .append("\"canDelete\":").append(canDelete).append(',')
+                    .append("\"likeCount\":").append(r.getLikeCount()).append(',')
+                    .append("\"likedByMe\":").append(r.isLikedByMe()).append(',')
+                    .append("\"verifiedViewer\":").append(r.isVerifiedViewer()).append(',')
                     .append("\"createdAt\":\"").append(JsonUtil.escape(createdStr)).append("\",")
                     .append("\"updatedAt\":\"").append(JsonUtil.escape(updatedStr)).append("\"")
                     .append('}');
@@ -96,6 +112,9 @@ public class ReviewController extends HttpServlet {
                 + "\"avgRating\":" + avgRating + ","
                 + "\"formattedAvgRating\":\"" + JsonUtil.escape(formatAvgRating(avgRating, totalCount)) + "\","
                 + "\"totalCount\":" + totalCount + ","
+                + "\"canWriteReview\":" + canWriteReview + ","
+                + "\"reviewBlockReason\":\"" + JsonUtil.escape(reviewBlockReason) + "\","
+                + "\"eligibleAfter\":\"" + JsonUtil.escape(eligibleAfter) + "\","
                 + "\"page\":" + page + ","
                 + "\"totalPages\":" + totalPages + ","
                 + "\"startPage\":" + startPage + ","
@@ -121,6 +140,7 @@ public class ReviewController extends HttpServlet {
             case "/api/reviews/create" -> handleCreate(request, response, user);
             case "/api/reviews/update" -> handleUpdate(request, response, user);
             case "/api/reviews/delete" -> handleDelete(request, response, user);
+            case "/api/reviews/like" -> handleLike(request, response, user);
             default -> JsonUtil.writeJson(response, HttpServletResponse.SC_NOT_FOUND,
                     "{\"success\":false,\"message\":\"Unsupported endpoint\"}");
         }
@@ -134,6 +154,9 @@ public class ReviewController extends HttpServlet {
 
         if (movieId <= 0) {
             writeError(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_MOVIE", "Phim không hợp lệ.");
+            return;
+        }
+        if (!ensureReviewEligibility(response, user, movieId)) {
             return;
         }
         if (rating < 1 || rating > 5) {
@@ -176,6 +199,9 @@ public class ReviewController extends HttpServlet {
         }
         if (existing.getUserId() != user.getUserId()) {
             writeError(response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "Bạn không có quyền sửa đánh giá này.");
+            return;
+        }
+        if (!ensureReviewEligibility(response, user, existing.getMovieId())) {
             return;
         }
         if (rating < 1 || rating > 5) {
@@ -228,6 +254,17 @@ public class ReviewController extends HttpServlet {
         writeSuccessWithStats(response, existing.getMovieId(), user, "Đã xóa đánh giá.");
     }
 
+    private void handleLike(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
+        int reviewId = parseIntSafe(request.getParameter("reviewId"), -1);
+        if (reviewId <= 0 || reviewDAO.getReviewById(reviewId) == null) {
+            writeError(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", "Không tìm thấy đánh giá.");
+            return;
+        }
+        int[] res = reviewDAO.toggleLike(reviewId, user.getUserId());
+        String json = "{\"success\":true,\"liked\":" + (res[0] == 1) + ",\"likeCount\":" + res[1] + "}";
+        JsonUtil.writeJson(response, HttpServletResponse.SC_OK, json);
+    }
+
     private void writeSuccessWithStats(HttpServletResponse response, int movieId, User user, String message)
             throws IOException {
         List<MovieReview> all = reviewDAO.getReviewsByMovieId(movieId);
@@ -241,6 +278,25 @@ public class ReviewController extends HttpServlet {
                 + "\"totalCount\":" + totalCount
                 + "}";
         JsonUtil.writeJson(response, HttpServletResponse.SC_OK, json);
+    }
+
+    private boolean ensureReviewEligibility(HttpServletResponse response, User user, int movieId) throws IOException {
+        if (isStaffOrAdmin(user)) {
+            return true;
+        }
+        BookingDAO.ReviewEligibility elig = bookingDAO.checkReviewEligibility(user.getUserId(), movieId);
+        if (BookingDAO.ReviewEligibility.ELIGIBLE.equals(elig.getStatus())) {
+            return true;
+        }
+        if (BookingDAO.ReviewEligibility.WAITING_SHOWTIME.equals(elig.getStatus())) {
+            String timeSuffix = elig.getEligibleAfter().isEmpty() ? "" : " (" + elig.getEligibleAfter() + ")";
+            writeError(response, HttpServletResponse.SC_FORBIDDEN, "SHOWTIME_NOT_ENDED",
+                    "Bạn đã mua vé phim này! Tính năng đánh giá sẽ mở sau khi suất chiếu kết thúc" + timeSuffix + ".");
+        } else {
+            writeError(response, HttpServletResponse.SC_FORBIDDEN, "VERIFIED_VIEWER_REQUIRED",
+                    "Chỉ tài khoản đã mua vé và xem xong phim này mới được viết đánh giá.");
+        }
+        return false;
     }
 
     private static boolean isRole(User user, String expectedRole) {

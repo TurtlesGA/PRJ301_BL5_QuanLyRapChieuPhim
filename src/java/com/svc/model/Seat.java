@@ -11,6 +11,8 @@ public class Seat {
     private String seatType;
     private BigDecimal priceModifier;
     private boolean booked;
+    private boolean lockedByOther;
+    private boolean lockedByMe;
 
     public int getSeatId() {
         return seatId;
@@ -66,6 +68,22 @@ public class Seat {
 
     public void setBooked(boolean booked) {
         this.booked = booked;
+    }
+
+    public boolean isLockedByOther() {
+        return lockedByOther;
+    }
+
+    public void setLockedByOther(boolean lockedByOther) {
+        this.lockedByOther = lockedByOther;
+    }
+
+    public boolean isLockedByMe() {
+        return lockedByMe;
+    }
+
+    public void setLockedByMe(boolean lockedByMe) {
+        this.lockedByMe = lockedByMe;
     }
 
     public String getLabel() {

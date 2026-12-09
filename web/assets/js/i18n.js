@@ -2,7 +2,7 @@
     'use strict';
 
     const STORAGE_KEY = 'svc_lang';
-    const DICT_CACHE_PREFIX = 'svc_i18n_v21_';
+    const DICT_CACHE_PREFIX = 'svc_i18n_v23_';
     let currentLang = 'vi';
     const dictionaries = {};
 
@@ -27,7 +27,7 @@
 
     async function loadDict(lang) {
         if (dictionaries[lang]) return dictionaries[lang];
-        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=21';
+        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=23';
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -58,6 +58,23 @@
             const vi = el.getAttribute('data-desc-vi');
             const en = el.getAttribute('data-desc-en');
             if (vi && en) el.textContent = isEn ? en : vi;
+        });
+        document.querySelectorAll('.svc-room-name').forEach(el => {
+            let vi = el.getAttribute('data-room-vi');
+            if (!vi) {
+                vi = (el.textContent || '').trim();
+                if (vi) el.setAttribute('data-room-vi', vi);
+            }
+            if (!vi) return;
+            if (isEn) {
+                const norm = typeof vi.normalize === 'function' ? vi.normalize('NFC') : vi;
+                el.textContent = norm
+                    .replace(/Qu\u1ea7y B\u1eafp N\u01b0\u1edbc SVC/gi, 'SVC Concession Counter')
+                    .replace(/Ph\u00f2ng chi\u1ebfu s\u1ed1\s*/gi, 'Screening Room ')
+                    .replace(/Ph\u00f2ng\s*/gi, 'Room ');
+            } else {
+                el.textContent = vi;
+            }
         });
     }
 

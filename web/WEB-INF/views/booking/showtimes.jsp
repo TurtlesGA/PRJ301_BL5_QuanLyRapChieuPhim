@@ -66,7 +66,7 @@
                                         <span class="svc-showtime-time"><c:out value="${st.formattedStartTime}"/></span>
                                         <span class="svc-room-type"><c:out value="${st.roomType}"/></span>
                                     </div>
-                                    <div class="svc-showtime-room"><c:out value="${st.roomName}"/></div>
+                                    <div class="svc-showtime-room svc-room-name"><c:out value="${st.roomName}"/></div>
                                     <div class="svc-showtime-foot">
                                         <span><c:out value="${st.availableSeats}"/>/<c:out value="${st.totalSeats}"/> <span data-i18n="home.seatsLabel">ghế</span></span>
                                         <strong style="color: var(--svc-gold);">

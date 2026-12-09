@@ -15,6 +15,10 @@ public class SeatDAO {
     private final DBContext dbContext = new DBContext();
 
     public List<Seat> getSeatsForShowtime(int showtimeId) {
+        return getSeatsForShowtime(showtimeId, 0);
+    }
+
+    public List<Seat> getSeatsForShowtime(int showtimeId, int currentUserId) {
         new BookingDAO().expireStalePendingBookings();
         String sql = "SELECT se.seat_id, se.room_id, se.seat_row, se.seat_number, se.seat_type, se.price_modifier, "
                 + "CASE WHEN EXISTS ("
@@ -22,7 +26,17 @@ public class SeatDAO {
                 + "  JOIN Bookings b ON t.booking_id = b.booking_id "
                 + "  WHERE t.seat_id = se.seat_id AND b.showtime_id = s.showtime_id "
                 + "    AND b.payment_status IN ('PAID', 'PENDING')"
-                + ") THEN 1 ELSE 0 END AS is_booked "
+                + ") THEN 1 ELSE 0 END AS is_booked, "
+                + "CASE WHEN EXISTS ("
+                + "  SELECT 1 FROM SeatLocks sl "
+                + "  WHERE sl.seat_id = se.seat_id AND sl.showtime_id = s.showtime_id "
+                + "    AND sl.expires_at > GETDATE() AND sl.user_id <> ?"
+                + ") THEN 1 ELSE 0 END AS is_locked_other, "
+                + "CASE WHEN EXISTS ("
+                + "  SELECT 1 FROM SeatLocks sl "
+                + "  WHERE sl.seat_id = se.seat_id AND sl.showtime_id = s.showtime_id "
+                + "    AND sl.expires_at > GETDATE() AND sl.user_id = ?"
+                + ") THEN 1 ELSE 0 END AS is_locked_me "
                 + "FROM Seats se "
                 + "JOIN Showtimes s ON se.room_id = s.room_id "
                 + "WHERE s.showtime_id = ? "
@@ -30,7 +44,9 @@ public class SeatDAO {
         List<Seat> list = new ArrayList<>();
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, showtimeId);
+            ps.setInt(1, currentUserId);
+            ps.setInt(2, currentUserId);
+            ps.setInt(3, showtimeId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapSeat(rs, true));
@@ -78,6 +94,8 @@ public class SeatDAO {
         s.setPriceModifier(rs.getBigDecimal("price_modifier"));
         if (includeBooked) {
             s.setBooked(rs.getInt("is_booked") == 1);
+            s.setLockedByOther(rs.getInt("is_locked_other") == 1);
+            s.setLockedByMe(rs.getInt("is_locked_me") == 1);
         }
         return s;
     }

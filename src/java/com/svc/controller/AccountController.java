@@ -1,9 +1,12 @@
 package com.svc.controller;
 
 import com.svc.dao.BookingDAO;
+import com.svc.dao.ComboOrderDAO;
 import com.svc.dao.TransactionDAO;
 import com.svc.dao.UserDAO;
+import com.svc.dao.WatchlistDAO;
 import com.svc.model.Booking;
+import com.svc.model.ComboOrder;
 import com.svc.model.TransactionRecord;
 import com.svc.model.User;
 import com.svc.util.JsonUtil;
@@ -37,6 +40,8 @@ public class AccountController extends HttpServlet {
     private final UserDAO userDAO = new UserDAO();
     private final TransactionDAO transactionDAO = new TransactionDAO();
     private final BookingDAO bookingDAO = new BookingDAO();
+    private final ComboOrderDAO comboOrderDAO = new ComboOrderDAO();
+    private final WatchlistDAO watchlistDAO = new WatchlistDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -57,7 +62,7 @@ public class AccountController extends HttpServlet {
         session.setAttribute("currentUser", freshUser);
 
         String tab = request.getParameter("tab");
-        if (!"transactions".equals(tab) && !"tickets".equals(tab)) {
+        if (!"transactions".equals(tab) && !"tickets".equals(tab) && !"watchlist".equals(tab)) {
             tab = "profile";
         }
 
@@ -71,15 +76,44 @@ public class AccountController extends HttpServlet {
             requestedPage = 1;
         }
 
+        String statusParam = request.getParameter("status");
+        String ticketStatus = ("PENDING".equalsIgnoreCase(statusParam)
+                || "PAID".equalsIgnoreCase(statusParam)
+                || "CANCELLED".equalsIgnoreCase(statusParam))
+                ? statusParam.toUpperCase()
+                : "ALL";
+
         List<Booking> allBookings = bookingDAO.getBookingsByUserId(freshUser.getUserId());
-        int totalTickets = allBookings.size();
+        int pendingTicketCount = 0;
+        List<Booking> filteredBookings = new ArrayList<>();
+        for (Booking bk : allBookings) {
+            if ("PENDING".equalsIgnoreCase(bk.getPaymentStatus())) {
+                pendingTicketCount++;
+            }
+            if ("ALL".equals(ticketStatus) || ticketStatus.equalsIgnoreCase(bk.getPaymentStatus())) {
+                filteredBookings.add(bk);
+            }
+        }
+
+        List<ComboOrder> allComboOrders = comboOrderDAO.getOrdersByUserId(freshUser.getUserId());
+        List<ComboOrder> filteredComboOrders = new ArrayList<>();
+        for (ComboOrder co : allComboOrders) {
+            if ("PENDING".equalsIgnoreCase(co.getPaymentStatus())) {
+                pendingTicketCount++;
+            }
+            if ("ALL".equals(ticketStatus) || ticketStatus.equalsIgnoreCase(co.getPaymentStatus())) {
+                filteredComboOrders.add(co);
+            }
+        }
+
+        int totalTickets = filteredBookings.size();
         int ticketTotalPages = Math.max(1, (int) Math.ceil((double) totalTickets / TICKETS_PAGE_SIZE));
         int ticketPage = "tickets".equals(tab) ? requestedPage : 1;
         ticketPage = Math.max(1, Math.min(ticketPage, ticketTotalPages));
 
         int fromIdx = (ticketPage - 1) * TICKETS_PAGE_SIZE;
         int toIdx = Math.min(fromIdx + TICKETS_PAGE_SIZE, totalTickets);
-        List<Booking> pagedBookings = allBookings.subList(fromIdx, toIdx);
+        List<Booking> pagedBookings = filteredBookings.subList(fromIdx, toIdx);
 
         int ticketStartPage = Math.max(1, ticketPage - 1);
         int ticketEndPage = Math.min(ticketTotalPages, ticketStartPage + 2);
@@ -116,6 +150,9 @@ public class AccountController extends HttpServlet {
         request.setAttribute("accountUser", freshUser);
         request.setAttribute("activeAccountTab", tab);
         request.setAttribute("myBookings", pagedBookings);
+        request.setAttribute("myComboOrders", filteredComboOrders);
+        request.setAttribute("ticketStatus", ticketStatus);
+        request.setAttribute("pendingTicketCount", pendingTicketCount);
         request.setAttribute("ticketPage", ticketPage);
         request.setAttribute("ticketTotalPages", ticketTotalPages);
         request.setAttribute("ticketStartPage", ticketStartPage);
@@ -126,6 +163,7 @@ public class AccountController extends HttpServlet {
         request.setAttribute("txTotalPages", txTotalPages);
         request.setAttribute("txStartPage", txStartPage);
         request.setAttribute("txEndPage", txEndPage);
+        request.setAttribute("watchlistMovies", watchlistDAO.getWatchlistMovies(freshUser.getUserId()));
         request.getRequestDispatcher("/WEB-INF/views/account.jsp").forward(request, response);
     }
 

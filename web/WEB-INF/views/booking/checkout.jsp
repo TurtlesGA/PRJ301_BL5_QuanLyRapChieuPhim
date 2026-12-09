@@ -15,6 +15,7 @@
         <form id="svcCheckoutForm" action="${pageContext.request.contextPath}/booking/qr" method="post" class="svc-checkout-grid">
             <input type="hidden" name="showtimeId" value="${showtime.showtimeId}">
             <input type="hidden" name="seatIds" value="<c:out value='${seatIdsJoined}'/>">
+            <input type="hidden" name="audienceType" value="<c:out value='${audienceType}'/>">
             <input type="hidden" name="comboData" value="<c:out value='${comboData}'/>">
 
             <!-- LEFT COLUMN: MOVIE INFO & PAYMENT SUMMARY (Image 2 Style) -->
@@ -38,7 +39,7 @@
                             </strong>
                         </div>
                         <div>
-                            <span class="svc-checkout-label" data-i18n="booking.seatsLabel">Ghế</span>
+                            <span class="svc-checkout-label" data-i18n="${ticketCount == 1 ? 'booking.seatLabel' : 'booking.seatsLabel'}">Ghế</span>
                             <strong><c:out value="${seatLabels}"/></strong>
                         </div>
                         <div>
@@ -47,7 +48,7 @@
                         </div>
                         <div>
                             <span class="svc-checkout-label" data-i18n="booking.roomLabel">Phòng chiếu</span>
-                            <strong><c:out value="${showtime.roomName}"/></strong>
+                            <strong class="svc-room-name"><c:out value="${showtime.roomName}"/></strong>
                         </div>
                     </div>
                 </section>
@@ -65,7 +66,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td><span data-i18n="booking.seatsLabel">Ghế</span> (<c:out value="${seatLabels}"/>)</td>
+                                <td><span data-i18n="${ticketCount == 1 ? 'booking.seatLabel' : 'booking.seatsLabel'}">Ghế</span> (<c:out value="${seatLabels}"/>)</td>
                                 <td><c:out value="${ticketCount}"/></td>
                                 <td style="color: var(--svc-gold); font-weight: 700;">
                                     <fmt:formatNumber value="${ticketTotal}" type="number" groupingUsed="true"/>đ
@@ -97,28 +98,48 @@
                 <div class="svc-pm-list">
                     <label class="svc-pm-option active">
                         <input type="radio" name="paymentMethod" value="VietQR" checked>
-                        <span class="svc-pm-badge svc-pm-vietqr">VietQR</span>
-                        <span>VietQR</span>
+                        <span class="svc-pm-logo-box">
+                            <img src="${pageContext.request.contextPath}/assets/images/payment/vietqr.png" alt="VietQR" class="svc-pm-logo-img">
+                        </span>
+                        <span class="svc-pm-name">VietQR</span>
                     </label>
                     <label class="svc-pm-option">
                         <input type="radio" name="paymentMethod" value="VNPAY">
-                        <span class="svc-pm-badge svc-pm-vnpay">VNPAY</span>
-                        <span>VNPAY</span>
+                        <span class="svc-pm-logo-box">
+                            <img src="${pageContext.request.contextPath}/assets/images/payment/vnpay.png" alt="VNPAY" class="svc-pm-logo-img">
+                        </span>
+                        <span class="svc-pm-name">VNPAY</span>
                     </label>
                     <label class="svc-pm-option">
                         <input type="radio" name="paymentMethod" value="Viettel Money">
-                        <span class="svc-pm-badge svc-pm-viettel">VT</span>
-                        <span>Viettel Money</span>
+                        <span class="svc-pm-logo-box">
+                            <img src="${pageContext.request.contextPath}/assets/images/payment/viettel-money.png" alt="Viettel Money" class="svc-pm-logo-img">
+                        </span>
+                        <span class="svc-pm-name">Viettel Money</span>
                     </label>
                     <label class="svc-pm-option">
                         <input type="radio" name="paymentMethod" value="MoMo">
-                        <span class="svc-pm-badge svc-pm-momo">MoMo</span>
-                        <span>MoMo</span>
+                        <span class="svc-pm-logo-box">
+                            <img src="${pageContext.request.contextPath}/assets/images/payment/momo.webp" alt="MoMo" class="svc-pm-logo-img">
+                        </span>
+                        <span class="svc-pm-name">MoMo</span>
                     </label>
                 </div>
 
                 <div class="svc-cost-breakdown">
                     <h3 class="svc-checkout-heading" style="font-size: 1rem;" data-i18n="booking.costTitle">Chi phí</h3>
+                    <c:if test="${not empty pricingBreakdown.appliedRules}">
+                        <div class="svc-checkout-rules">
+                            <c:forEach var="rule" items="${pricingBreakdown.appliedRules}">
+                                <span class="svc-pricing-pill svc-pricing-pill--sm">
+                                    <span class="svc-movie-title"
+                                          data-title-vi="<c:out value='${rule.ruleName}'/>"
+                                          data-title-en="<c:out value='${rule.ruleNameEn}'/>"><c:out value="${rule.ruleName}"/></span>
+                                    (<fmt:formatNumber value="${rule.adjustmentValue}" type="number" groupingUsed="true"/>đ)
+                                </span>
+                            </c:forEach>
+                        </div>
+                    </c:if>
                     <div class="svc-cost-row">
                         <span data-i18n="booking.ticketSubtotalLabel">Tiền vé</span>
                         <strong><fmt:formatNumber value="${ticketTotal}" type="number" groupingUsed="true"/>đ</strong>
@@ -158,5 +179,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=6"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>
