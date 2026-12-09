@@ -15,6 +15,8 @@ GO
 USE StarlightViewCinemaDB;
 GO
 
+IF OBJECT_ID('MovieReviews', 'U') IS NOT NULL DROP TABLE MovieReviews;
+IF OBJECT_ID('BannedWords', 'U') IS NOT NULL DROP TABLE BannedWords;
 IF OBJECT_ID('BookingCombos', 'U') IS NOT NULL DROP TABLE BookingCombos;
 IF OBJECT_ID('Combos', 'U') IS NOT NULL DROP TABLE Combos;
 IF OBJECT_ID('Tickets', 'U') IS NOT NULL DROP TABLE Tickets;
@@ -2170,4 +2172,158 @@ INSERT INTO BookingCombos (booking_id, combo_id, quantity, unit_price, subtotal)
 VALUES (1, 1, 1, 95000.00, 95000.00);
 
 UPDATE Bookings SET total_amount = 275000.00 WHERE booking_id = 1;
+GO
+
+-- ================================================================
+-- TABLES & SEED DATA: MovieReviews & BannedWords
+-- ================================================================
+CREATE TABLE MovieReviews (
+    review_id INT IDENTITY(1,1) PRIMARY KEY,
+    movie_id INT NOT NULL,
+    user_id INT NOT NULL,
+    rating TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment NVARCHAR(1000) NOT NULL,
+    is_anonymous BIT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    updated_at DATETIME NULL,
+    CONSTRAINT FK_MovieReviews_Movies FOREIGN KEY (movie_id) REFERENCES Movies(movie_id) ON DELETE CASCADE,
+    CONSTRAINT FK_MovieReviews_Users FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
+);
+CREATE INDEX IX_MovieReviews_MovieCreated ON MovieReviews (movie_id, created_at DESC);
+GO
+
+CREATE TABLE BannedWords (
+    word_id INT IDENTITY(1,1) PRIMARY KEY,
+    pattern NVARCHAR(150) COLLATE Latin1_General_100_BIN2 NOT NULL UNIQUE,
+    match_type VARCHAR(20) NOT NULL CHECK (match_type IN ('WORD', 'PHRASE', 'SYMBOL_REGEX')),
+    category VARCHAR(30) NOT NULL,
+    severity TINYINT NOT NULL DEFAULT 2,
+    is_active BIT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+GO
+
+INSERT INTO BannedWords (pattern, match_type, category, severity) VALUES
+-- VI_PROFANITY (WORD)
+(N'cac', 'WORD', 'VI_PROFANITY', 3),
+(N'cak', 'WORD', 'VI_PROFANITY', 3),
+(N'cặc', 'WORD', 'VI_PROFANITY', 3),
+(N'lon', 'WORD', 'VI_PROFANITY', 3),
+(N'lồn', 'WORD', 'VI_PROFANITY', 3),
+(N'loz', 'WORD', 'VI_PROFANITY', 3),
+(N'l0n', 'WORD', 'VI_PROFANITY', 3),
+(N'buom', 'WORD', 'VI_PROFANITY', 3),
+(N'bướm', 'WORD', 'VI_PROFANITY', 3),
+(N'buoi', 'WORD', 'VI_PROFANITY', 3),
+(N'buồi', 'WORD', 'VI_PROFANITY', 3),
+(N'dai', 'WORD', 'VI_PROFANITY', 3),
+(N'dái', 'WORD', 'VI_PROFANITY', 3),
+(N'dit', 'WORD', 'VI_PROFANITY', 3),
+(N'địt', 'WORD', 'VI_PROFANITY', 3),
+(N'đit', 'WORD', 'VI_PROFANITY', 3),
+(N'du', 'WORD', 'VI_PROFANITY', 3),
+(N'đụ', 'WORD', 'VI_PROFANITY', 3),
+(N'dm', 'WORD', 'VI_PROFANITY', 2),
+(N'đm', 'WORD', 'VI_PROFANITY', 2),
+(N'dmm', 'WORD', 'VI_PROFANITY', 3),
+(N'đmm', 'WORD', 'VI_PROFANITY', 3),
+(N'dcm', 'WORD', 'VI_PROFANITY', 3),
+(N'đcm', 'WORD', 'VI_PROFANITY', 3),
+(N'dkm', 'WORD', 'VI_PROFANITY', 3),
+(N'đkm', 'WORD', 'VI_PROFANITY', 3),
+(N'vcl', 'WORD', 'VI_PROFANITY', 2),
+(N'vl', 'WORD', 'VI_PROFANITY', 2),
+(N'vkl', 'WORD', 'VI_PROFANITY', 2),
+(N'cc', 'WORD', 'VI_PROFANITY', 2),
+(N'cl', 'WORD', 'VI_PROFANITY', 2),
+(N'clm', 'WORD', 'VI_PROFANITY', 3),
+(N'cmm', 'WORD', 'VI_PROFANITY', 3),
+(N'cmn', 'WORD', 'VI_PROFANITY', 2),
+(N'cdmm', 'WORD', 'VI_PROFANITY', 3),
+(N'deo', 'WORD', 'VI_PROFANITY', 2),
+(N'đéo', 'WORD', 'VI_PROFANITY', 2),
+(N'đĩ', 'WORD', 'VI_PROFANITY', 3),
+(N'cave', 'WORD', 'VI_PROFANITY', 2),
+(N'nung', 'WORD', 'VI_PROFANITY', 2),
+(N'nứng', 'WORD', 'VI_PROFANITY', 2),
+(N'dam', 'WORD', 'VI_PROFANITY', 2),
+(N'dâm', 'WORD', 'VI_PROFANITY', 2),
+(N'chich', 'WORD', 'VI_PROFANITY', 3),
+(N'chịch', 'WORD', 'VI_PROFANITY', 3),
+(N'xoac', 'WORD', 'VI_PROFANITY', 3),
+(N'xoạc', 'WORD', 'VI_PROFANITY', 3),
+(N'cut', 'WORD', 'VI_PROFANITY', 2),
+(N'cứt', 'WORD', 'VI_PROFANITY', 2),
+(N'đái', 'WORD', 'VI_PROFANITY', 2),
+-- VI_PROFANITY (PHRASE)
+(N'con di', 'PHRASE', 'VI_PROFANITY', 3),
+(N'con cac', 'PHRASE', 'VI_PROFANITY', 3),
+(N'cai lon', 'PHRASE', 'VI_PROFANITY', 3),
+(N'dit me', 'PHRASE', 'VI_PROFANITY', 3),
+(N'du ma', 'PHRASE', 'VI_PROFANITY', 3),
+(N'du me', 'PHRASE', 'VI_PROFANITY', 3),
+(N'me may', 'PHRASE', 'VI_PROFANITY', 3),
+(N'bo may', 'PHRASE', 'VI_PROFANITY', 2),
+(N'cha may', 'PHRASE', 'VI_PROFANITY', 2),
+(N'oc cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'suc vat', 'PHRASE', 'VI_PROFANITY', 3),
+(N'khon nan', 'PHRASE', 'VI_PROFANITY', 2),
+(N'mat day', 'PHRASE', 'VI_PROFANITY', 2),
+(N'do cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'thang cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'con cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'ngu nhu cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'vai lon', 'PHRASE', 'VI_PROFANITY', 3),
+(N'vai cac', 'PHRASE', 'VI_PROFANITY', 3),
+(N'do di', 'PHRASE', 'VI_PROFANITY', 3),
+(N'lam tinh', 'PHRASE', 'VI_PROFANITY', 3),
+(N'bu cu', 'PHRASE', 'VI_PROFANITY', 3),
+(N'liem lon', 'PHRASE', 'VI_PROFANITY', 3),
+(N'choi gai', 'PHRASE', 'VI_PROFANITY', 3),
+-- EN_PROFANITY (WORD & PHRASE)
+(N'fuck', 'WORD', 'EN_PROFANITY', 3),
+(N'fck', 'WORD', 'EN_PROFANITY', 3),
+(N'fuk', 'WORD', 'EN_PROFANITY', 3),
+(N'fucker', 'WORD', 'EN_PROFANITY', 3),
+(N'fucking', 'WORD', 'EN_PROFANITY', 3),
+(N'motherfucker', 'WORD', 'EN_PROFANITY', 3),
+(N'shit', 'WORD', 'EN_PROFANITY', 2),
+(N'bullshit', 'WORD', 'EN_PROFANITY', 2),
+(N'bitch', 'WORD', 'EN_PROFANITY', 3),
+(N'btch', 'WORD', 'EN_PROFANITY', 3),
+(N'dick', 'WORD', 'EN_PROFANITY', 3),
+(N'cock', 'WORD', 'EN_PROFANITY', 3),
+(N'pussy', 'WORD', 'EN_PROFANITY', 3),
+(N'cunt', 'WORD', 'EN_PROFANITY', 3),
+(N'asshole', 'WORD', 'EN_PROFANITY', 3),
+(N'bastard', 'WORD', 'EN_PROFANITY', 2),
+(N'slut', 'WORD', 'EN_PROFANITY', 3),
+(N'whore', 'WORD', 'EN_PROFANITY', 3),
+(N'porn', 'WORD', 'EN_PROFANITY', 2),
+(N'hentai', 'WORD', 'EN_PROFANITY', 2),
+(N'blowjob', 'WORD', 'EN_PROFANITY', 3),
+(N'handjob', 'WORD', 'EN_PROFANITY', 3),
+(N'masturbate', 'WORD', 'EN_PROFANITY', 3),
+(N'nigger', 'WORD', 'EN_PROFANITY', 3),
+(N'faggot', 'WORD', 'EN_PROFANITY', 3),
+-- OBSCENE_SYMBOL (SYMBOL_REGEX)
+(N'3\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'8\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'[cC]\s*={1,}\s*3', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'[bB]\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*\.\s*[yY]\s*\.\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*\.\s*\)\s*\(\s*\.\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*_\s*\|\s*_\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*o\s*\)\s*\(\s*o\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])c[*@!$#._\-]+c(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])l[*@!$#._\-]+n(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])b[*@!$#._\-]{1,3}m(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])d[*@!$#._\-]+i(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])[dđ][*@!$#._\-]+t(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])f[*@!$#._\-]+c[*@!$#._\-]*k(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])sh[*@!$#._\-]+t(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])b[*@!$#._\-]+tch(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'🖕', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'🍆\s*💦', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'🍑\s*💦', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3);
 GO

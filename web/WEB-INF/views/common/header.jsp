@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=42">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=46">
     <script>
         window.SVC_CONTEXT_PATH = '${pageContext.request.contextPath}';
         (function () {

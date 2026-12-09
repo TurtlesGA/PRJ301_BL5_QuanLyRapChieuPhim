@@ -41,6 +41,9 @@ public final class JsonUtil {
         response.setStatus(statusCode);
         response.setContentType("application/json");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
         try (PrintWriter out = response.getWriter()) {
             out.print(jsonBody);
             out.flush();
