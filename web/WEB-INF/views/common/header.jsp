@@ -142,6 +142,10 @@
                                 <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
                             </a>
                             <c:if test="${sessionScope.currentUser.role == 'ADMIN'}">
+                                <a href="${pageContext.request.contextPath}/admin/dashboard" class="svc-user-nav-link">
+                                    <i class="ti ti-layout-dashboard"></i>
+                                    <span>Tổng Quan</span>
+                                </a>
                                 <a href="${pageContext.request.contextPath}/admin/users" class="svc-user-nav-link">
                                     <i class="ti ti-users"></i>
                                     <span>Quản Lý Người Dùng</span>
@@ -288,6 +292,10 @@
                         <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
                     </a>
                     <c:if test="${sessionScope.currentUser.role == 'ADMIN'}">
+                        <a href="${pageContext.request.contextPath}/admin/dashboard" class="svc-mobile-link">
+                            <i class="ti ti-layout-dashboard"></i>
+                            <span>Tổng Quan</span>
+                        </a>
                         <a href="${pageContext.request.contextPath}/admin/users" class="svc-mobile-link">
                             <i class="ti ti-users"></i>
                             <span>Quản Lý Người Dùng</span>
