@@ -14,7 +14,7 @@ public class DashboardDAO {
 
     private final DBContext dbContext = new DBContext();
 
-    // Tổng doanh thu: chỉ tính đơn đã thanh toán
+    
     public BigDecimal getTotalRevenue() {
         String sql = "SELECT COALESCE(SUM(total_amount), 0) FROM Bookings WHERE payment_status = 'PAID'";
         try (Connection conn = dbContext.getConnection();
@@ -29,7 +29,7 @@ public class DashboardDAO {
         return BigDecimal.ZERO;
     }
 
-    // Số vé đã bán: đếm vé thuộc đơn đã thanh toán
+   
     public int getTicketsSold() {
         String sql = "SELECT COUNT(*) FROM Tickets t "
                 + "JOIN Bookings b ON b.booking_id = t.booking_id "
@@ -45,7 +45,7 @@ public class DashboardDAO {
         return queryInt("SELECT COUNT(*) FROM Users");
     }
 
-    // Danh sách đơn gần nhất, mới nhất lên đầu
+
     public List<Map<String, Object>> getRecentBookings(int limit) {
         String sql = "SELECT TOP (?) b.booking_code, u.username, b.total_amount, "
                 + "b.payment_status, b.payment_method, b.booking_time "
@@ -59,7 +59,7 @@ public class DashboardDAO {
                 while (rs.next()) {
                     Map<String, Object> row = new HashMap<>();
                     row.put("bookingCode", rs.getString("booking_code"));
-                    row.put("username", rs.getNString("username"));
+                    row.put("username", rs.getString("username"));
                     row.put("totalAmount", rs.getBigDecimal("total_amount"));
                     row.put("paymentStatus", rs.getString("payment_status"));
                     row.put("paymentMethod", rs.getString("payment_method"));
