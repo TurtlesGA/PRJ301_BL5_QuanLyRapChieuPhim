@@ -153,6 +153,10 @@
                                 <a href="${pageContext.request.contextPath}/admin/bookings" class="svc-user-nav-link">
                                     <i class="ti ti-ticket"></i>
                                     <span>Quản Lý Đơn Vé</span>
+                                <a href="${pageContext.request.contextPath}/admin/rooms" class="svc-user-nav-link">
+                                    <i class="ti ti-armchair"></i>
+                                    <span>Quản Lý Phòng Chiếu</span>
+                                </a>
                                 </a>
                             </c:if>
                             <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
@@ -307,6 +311,10 @@
                         <a href="${pageContext.request.contextPath}/admin/bookings" class="svc-mobile-link">
                             <i class="ti ti-ticket"></i>
                             <span>Quản Lý Đơn Vé</span>
+                        </a>
+                        <a href="${pageContext.request.contextPath}/admin/rooms" class="svc-mobile-link">
+                            <i class="ti ti-armchair"></i>
+                            <span>Quản Lý Phòng Chiếu</span>
                         </a>
                     </c:if>
                     <button type="button" class="svc-logout-btn svc-mobile-logout-btn" id="svcMobileLogoutBtn">
