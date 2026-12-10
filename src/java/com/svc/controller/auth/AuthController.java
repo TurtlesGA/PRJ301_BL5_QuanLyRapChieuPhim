@@ -10,6 +10,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 @WebServlet(name = "AuthController", urlPatterns = {
     "/auth/login",
@@ -20,6 +23,17 @@ import java.io.IOException;
 public class AuthController extends HttpServlet {
 
     private static final String DEFAULT_OTP = "123456";
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final long LOCKOUT_MILLIS = 60_000L;
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9]{9,15}$");
+
+    private static final class LoginAttempt {
+        int failedCount;
+        long lockedUntil;
+    }
+
+    private final ConcurrentHashMap<String, LoginAttempt> loginAttempts = new ConcurrentHashMap<>();
     private final UserDAO userDAO = new UserDAO();
 
     @Override
@@ -55,14 +69,51 @@ public class AuthController extends HttpServlet {
             return;
         }
 
-        User user = userDAO.authenticate(identifier, password);
-        if (user == null) {
-            JsonUtil.writeJson(response, 401,
-                    "{\"success\":false,\"message\":\"Tài khoản hoặc mật khẩu không chính xác!\"}");
+        String attemptKey = getClientIp(request);
+        long now = System.currentTimeMillis();
+        LoginAttempt currentAttempt = loginAttempts.get(attemptKey);
+        if (currentAttempt != null && currentAttempt.lockedUntil > now) {
+            long waitSeconds = Math.max(1L, (currentAttempt.lockedUntil - now + 999L) / 1000L);
+            JsonUtil.writeJson(response, 429,
+                    "{\"success\":false,\"retryAfter\":" + waitSeconds
+                    + ",\"message\":\"Nhập sai quá nhiều lần. Thử lại sau " + waitSeconds + "s!\"}");
             return;
         }
 
-        HttpSession session = request.getSession(true);
+        User user = userDAO.authenticate(identifier, password);
+        if (user == null) {
+            LoginAttempt updated = loginAttempts.compute(attemptKey, (k, existing) -> {
+                LoginAttempt state = existing != null ? existing : new LoginAttempt();
+                if (state.lockedUntil > 0 && state.lockedUntil <= now) {
+                    state.failedCount = 0;
+                    state.lockedUntil = 0;
+                }
+                state.failedCount++;
+                if (state.failedCount >= MAX_FAILED_ATTEMPTS) {
+                    state.lockedUntil = now + LOCKOUT_MILLIS;
+                }
+                return state;
+            });
+            if (updated.lockedUntil > now) {
+                JsonUtil.writeJson(response, 429,
+                        "{\"success\":false,\"retryAfter\":60,\"message\":\"Nhập sai quá nhiều lần. Thử lại sau 60s!\"}");
+            } else {
+                int remaining = MAX_FAILED_ATTEMPTS - updated.failedCount;
+                JsonUtil.writeJson(response, 401,
+                        "{\"success\":false,\"message\":\"Sai tài khoản hoặc mật khẩu! (Còn " + remaining + " lần thử)\"}");
+            }
+            return;
+        }
+
+        loginAttempts.remove(attemptKey);
+        HttpSession existingSession = request.getSession(false);
+        HttpSession session;
+        if (existingSession != null) {
+            request.changeSessionId();
+            session = existingSession;
+        } else {
+            session = request.getSession(true);
+        }
         session.setAttribute("currentUser", user);
 
         String json = String.format(
@@ -78,18 +129,29 @@ public class AuthController extends HttpServlet {
     private void handleRegister(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String fullName = trimOrEmpty(request.getParameter("fullName"));
         String username = trimOrEmpty(request.getParameter("username"));
-        String email = trimOrEmpty(request.getParameter("email"));
+        String email = trimOrEmpty(request.getParameter("email")).toLowerCase(Locale.ROOT);
+        String phone = normalizePhone(request.getParameter("phone"));
         String password = request.getParameter("password");
         String confirmPassword = request.getParameter("confirmPassword");
 
-        if (fullName.isEmpty() || username.isEmpty() || email.isEmpty() || password == null) {
+        if (fullName.isEmpty() || username.isEmpty() || email.isEmpty() || phone.isEmpty() || password == null) {
             JsonUtil.writeJson(response, 400,
                     "{\"success\":false,\"message\":\"Vui lòng điền đầy đủ thông tin bắt buộc!\"}");
             return;
         }
-        if (password.length() < 8) {
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
             JsonUtil.writeJson(response, 400,
-                    "{\"success\":false,\"message\":\"Mật khẩu phải có ít nhất 8 ký tự!\"}");
+                    "{\"success\":false,\"message\":\"Định dạng Email không hợp lệ!\"}");
+            return;
+        }
+        if (!PHONE_PATTERN.matcher(phone).matches()) {
+            JsonUtil.writeJson(response, 400,
+                    "{\"success\":false,\"message\":\"Số điện thoại phải gồm từ 9 đến 15 chữ số!\"}");
+            return;
+        }
+        if (password.length() < 6) {
+            JsonUtil.writeJson(response, 400,
+                    "{\"success\":false,\"message\":\"Mật khẩu phải có ít nhất 6 ký tự!\"}");
             return;
         }
         if (!password.equals(confirmPassword)) {
@@ -107,11 +169,17 @@ public class AuthController extends HttpServlet {
                     "{\"success\":false,\"message\":\"Email này đã được đăng ký!\"}");
             return;
         }
+        if (userDAO.existsByPhone(phone)) {
+            JsonUtil.writeJson(response, 409,
+                    "{\"success\":false,\"message\":\"Số điện thoại này đã được đăng ký!\"}");
+            return;
+        }
 
         User newUser = new User();
         newUser.setFullName(fullName);
         newUser.setUsername(username);
         newUser.setEmail(email);
+        newUser.setPhone(phone);
         newUser.setPassword(password);
 
         boolean created = userDAO.registerCustomer(newUser);
@@ -123,6 +191,19 @@ public class AuthController extends HttpServlet {
 
         JsonUtil.writeJson(response, 201,
                 "{\"success\":true,\"message\":\"Đăng ký thành công! Bạn có thể đăng nhập ngay.\"}");
+    }
+
+    private String normalizePhone(String raw) {
+        return raw == null ? "" : raw.trim().replaceAll("[\\s.\\-]", "");
+    }
+
+    private String getClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.trim().isEmpty()) {
+            return forwarded.split(",")[0].trim();
+        }
+        String ip = request.getRemoteAddr();
+        return ip != null ? ip : "unknown";
     }
 
     private void handleForgotPassword(HttpServletRequest request, HttpServletResponse response) throws IOException {

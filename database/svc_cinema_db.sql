@@ -1,4 +1,4 @@
-﻿-- ================================================================
+-- ================================================================
 -- DATABASE: Starlight View Cinema (SVC)
 -- Course: PRJ301 - Java Web Application
 -- Database Engine: Microsoft SQL Server
@@ -39,6 +39,9 @@ IF OBJECT_ID('SystemSettings', 'U') IS NOT NULL DROP TABLE SystemSettings;
 IF OBJECT_ID('Users', 'U') IS NOT NULL DROP TABLE Users;
 GO
 
+-- ================================================================
+-- SCHEMA: 22 Tables & Indexes
+-- ================================================================
 CREATE TABLE Users (
     user_id INT IDENTITY(1,1) PRIMARY KEY,
     username VARCHAR(50) UNIQUE NOT NULL,
@@ -50,6 +53,8 @@ CREATE TABLE Users (
     status BIT NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT GETDATE()
 );
+
+CREATE UNIQUE INDEX UX_Users_Phone ON Users(phone) WHERE phone IS NOT NULL AND phone <> '';
 
 CREATE TABLE SystemSettings (
     setting_key VARCHAR(50) PRIMARY KEY,
@@ -196,8 +201,99 @@ CREATE INDEX IX_Combos_Status ON Combos(status);
 CREATE INDEX IX_BookingCombos_Booking ON BookingCombos(booking_id);
 GO
 
+CREATE TABLE MovieReviews (
+    review_id INT IDENTITY(1,1) PRIMARY KEY,
+    movie_id INT NOT NULL,
+    user_id INT NOT NULL,
+    rating TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment NVARCHAR(1000) NOT NULL,
+    is_anonymous BIT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    updated_at DATETIME NULL,
+    CONSTRAINT FK_MovieReviews_Movies FOREIGN KEY (movie_id) REFERENCES Movies(movie_id) ON DELETE CASCADE,
+    CONSTRAINT FK_MovieReviews_Users FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
+);
+CREATE INDEX IX_MovieReviews_MovieCreated ON MovieReviews (movie_id, created_at DESC);
+GO
+
+CREATE TABLE BannedWords (
+    word_id INT IDENTITY(1,1) PRIMARY KEY,
+    pattern NVARCHAR(150) COLLATE Latin1_General_100_BIN2 NOT NULL UNIQUE,
+    match_type VARCHAR(20) NOT NULL CHECK (match_type IN ('WORD', 'PHRASE', 'SYMBOL_REGEX')),
+    category VARCHAR(30) NOT NULL,
+    severity TINYINT NOT NULL DEFAULT 2,
+    is_active BIT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+GO
+
+CREATE TABLE SeatLocks (
+    lock_id INT IDENTITY(1,1) PRIMARY KEY,
+    showtime_id INT NOT NULL REFERENCES Showtimes(showtime_id) ON DELETE CASCADE,
+    seat_id INT NOT NULL REFERENCES Seats(seat_id),
+    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
+    locked_at DATETIME NOT NULL DEFAULT GETDATE(),
+    expires_at DATETIME NOT NULL,
+    CONSTRAINT UQ_SeatLocks_ShowtimeSeat UNIQUE (showtime_id, seat_id)
+);
+CREATE INDEX IX_SeatLocks_ExpiresAt ON SeatLocks (expires_at);
+GO
+
+CREATE TABLE PricingRules (
+    rule_id INT IDENTITY(1,1) PRIMARY KEY,
+    rule_code VARCHAR(40) NOT NULL UNIQUE,
+    rule_name NVARCHAR(120) NOT NULL,
+    rule_name_en NVARCHAR(120) NOT NULL,
+    rule_type VARCHAR(20) NOT NULL CHECK (rule_type IN ('TIME_SLOT', 'DAY_TYPE', 'AUDIENCE')),
+    condition_key VARCHAR(30) NOT NULL,
+    adjustment_type VARCHAR(15) NOT NULL CHECK (adjustment_type IN ('FIXED', 'PERCENT')),
+    adjustment_value DECIMAL(10,2) NOT NULL,
+    is_active BIT NOT NULL DEFAULT 1
+);
+GO
+
+CREATE TABLE ComboOrders (
+    combo_order_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES Users(user_id),
+    order_code VARCHAR(30) NOT NULL UNIQUE,
+    total_amount DECIMAL(10,2) NOT NULL,
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'PAID', 'CANCELLED')),
+    payment_method VARCHAR(30) NULL,
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+CREATE INDEX IX_ComboOrders_UserCreated ON ComboOrders (user_id, created_at DESC);
+GO
+
+CREATE TABLE ComboOrderItems (
+    item_id INT IDENTITY(1,1) PRIMARY KEY,
+    combo_order_id INT NOT NULL REFERENCES ComboOrders(combo_order_id) ON DELETE CASCADE,
+    combo_id INT NOT NULL REFERENCES Combos(combo_id),
+    quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 8),
+    unit_price DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL
+);
+GO
+
+CREATE TABLE MovieWatchlist (
+    watchlist_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
+    movie_id INT NOT NULL REFERENCES Movies(movie_id) ON DELETE CASCADE,
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_MovieWatchlist_UserMovie UNIQUE (user_id, movie_id)
+);
+GO
+
+CREATE TABLE ReviewLikes (
+    like_id INT IDENTITY(1,1) PRIMARY KEY,
+    review_id INT NOT NULL REFERENCES MovieReviews(review_id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE NO ACTION,
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_ReviewLikes_ReviewUser UNIQUE (review_id, user_id)
+);
+GO
+
 -- ================================================================
--- SEED DATA: 5 Sample Users (Admin, Staff, 3 Customers)
+-- SEED DATA: Users (20 accounts), Languages, SystemSettings, PricingRules, BannedWords
 -- ================================================================
 SET IDENTITY_INSERT Users ON;
 INSERT INTO Users (user_id, username, password, full_name, email, phone, role, status) VALUES
@@ -207,21 +303,167 @@ INSERT INTO Users (user_id, username, password, full_name, email, phone, role, s
 (4, 'thaoanh',  '123456', N'Lê Thảo Anh',         'thaoanh@svc.vn',  '0904000444', 'CUSTOMER', 1),
 (5, 'quanghuy', '123456', N'Trần Quang Huy',      'quanghuy@svc.vn', '0905000555', 'CUSTOMER', 1);
 SET IDENTITY_INSERT Users OFF;
+
+INSERT INTO Users (username, password, full_name, email, phone, role, status) VALUES
+('minhtuan99',   'Tuan@2026',    N'Phạm Minh Tuấn',            'minhtuan99@gmail.com',   '0911000101', 'CUSTOMER', 1),
+('lanhuong.vh',  'Huong#8899',   N'Vũ Hoàng Lan Hương',        'lanhuong.vh@yahoo.com',  '0912000102', 'CUSTOMER', 1),
+('ducmanh.dev',  'Manh!4521',    N'Đặng Đức Mạnh',             'ducmanh.dev@outlook.com','0913000103', 'CUSTOMER', 1),
+('ngocmai.le',   'Mai$7741',     N'Lê Ngọc Mai',               'ngocmai.le@icloud.com',  '0914000104', 'CUSTOMER', 1),
+('hoangnam.fpt', 'NamFpt#90',    N'Bùi Hoàng Nam',             'hoangnam.fpt@fpt.edu.vn','0915000105', 'CUSTOMER', 1),
+('thuytrang.ng', 'Trang@6622',   N'Nguyễn Thùy Trang',         'thuytrang.ng@hotmail.com','0916000106','CUSTOMER', 1),
+('giabao.trn',   'BaoPro*31',    N'Trần Gia Bảo',              'giabao.trn@proton.me',   '0917000107', 'CUSTOMER', 1),
+('khanhlinh.do', 'LinhZoho!7',   N'Đỗ Khánh Linh',             'khanhlinh.do@zoho.com',  '0918000108', 'CUSTOMER', 1),
+('anhkhoa.vo',   'KhoaLive#55',  N'Võ Anh Khoa',               'anhkhoa.vo@live.com',    '0919000109', 'CUSTOMER', 1),
+('phuongvy.vnu', 'VyVnu@2026',   N'Hoàng Phương Vy',           'phuongvy.vnu@vnu.edu.vn','0920000110', 'CUSTOMER', 1),
+('staff.hanoi',  'SvcStaffHN#1', N'Nguyễn Văn Hùng (NV Hà Nội)','staff.hanoi@svc.vn',    '0931000201', 'STAFF',    1),
+('staff.hcm',    'SvcStaffSG#2', N'Trần Thị Thu Hà (NV TP.HCM)','staff.hcm@svc.vn',     '0932000202', 'STAFF',    1),
+('staff.danang', 'SvcStaffDN#3', N'Lê Quốc Bảo (NV Đà Nẵng)', 'staff.danang@svc.vn',   '0933000203', 'STAFF',    1),
+('admin.ops',    'SvcAdminOps!9',N'Quản Trị Vận Hành SVC',     'admin.ops@svc.vn',      '0941000301', 'ADMIN',    1),
+('admin.sys',    'SvcAdminSys!8',N'Quản Trị Hệ Thống SVC',     'admin.sys@svc.vn',      '0942000302', 'ADMIN',    1);
 GO
 
--- ================================================================
--- SEED DATA: Languages & SystemSettings
--- ================================================================
 INSERT INTO Languages (lang_code, country_name, flag_url, is_active, is_default) VALUES
 ('vi', N'Việt Nam',      '/assets/images/flags/vn.svg', 1, 1),
 ('en', N'United States', '/assets/images/flags/us.svg', 1, 0);
 
 INSERT INTO SystemSettings (setting_key, setting_value) VALUES
 ('site_title', N'Starlight View Cinema (SVC) - Trải Nghiệm Điện Ảnh Đỉnh Cao');
+
+INSERT INTO PricingRules (rule_code, rule_name, rule_name_en, rule_type, condition_key, adjustment_type, adjustment_value) VALUES
+('EARLY_BIRD',  N'Suất chiếu sớm trước 10:00',       N'Early Bird (before 10:00)',    'TIME_SLOT', 'EARLY_BIRD',  'FIXED', -15000.00),
+('LATE_NIGHT',  N'Suất chiếu khuya sau 22:00',       N'Late Night (after 22:00)',     'TIME_SLOT', 'LATE_NIGHT',  'FIXED', -10000.00),
+('WEEKDAY',     N'Ưu đãi ngày thường (T2–T5)',       N'Weekday Saver (Mon–Thu)',      'DAY_TYPE',  'WEEKDAY',     'FIXED', -10000.00),
+('WEEKEND',     N'Phụ thu cuối tuần (T6–CN)',        N'Weekend Surcharge (Fri–Sun)',  'DAY_TYPE',  'WEEKEND',     'FIXED',  15000.00),
+('U22_STUDENT', N'Ưu đãi U22 / Học sinh - Sinh viên', N'U22 / Student Discount',      'AUDIENCE',  'U22_STUDENT', 'FIXED', -20000.00);
+GO
+
+INSERT INTO BannedWords (pattern, match_type, category, severity) VALUES
+-- VI_PROFANITY (WORD)
+(N'cac', 'WORD', 'VI_PROFANITY', 3),
+(N'cak', 'WORD', 'VI_PROFANITY', 3),
+(N'cặc', 'WORD', 'VI_PROFANITY', 3),
+(N'lon', 'WORD', 'VI_PROFANITY', 3),
+(N'lồn', 'WORD', 'VI_PROFANITY', 3),
+(N'loz', 'WORD', 'VI_PROFANITY', 3),
+(N'l0n', 'WORD', 'VI_PROFANITY', 3),
+(N'buom', 'WORD', 'VI_PROFANITY', 3),
+(N'bướm', 'WORD', 'VI_PROFANITY', 3),
+(N'buoi', 'WORD', 'VI_PROFANITY', 3),
+(N'buồi', 'WORD', 'VI_PROFANITY', 3),
+(N'dai', 'WORD', 'VI_PROFANITY', 3),
+(N'dái', 'WORD', 'VI_PROFANITY', 3),
+(N'dit', 'WORD', 'VI_PROFANITY', 3),
+(N'địt', 'WORD', 'VI_PROFANITY', 3),
+(N'đit', 'WORD', 'VI_PROFANITY', 3),
+(N'du', 'WORD', 'VI_PROFANITY', 3),
+(N'đụ', 'WORD', 'VI_PROFANITY', 3),
+(N'dm', 'WORD', 'VI_PROFANITY', 2),
+(N'đm', 'WORD', 'VI_PROFANITY', 2),
+(N'dmm', 'WORD', 'VI_PROFANITY', 3),
+(N'đmm', 'WORD', 'VI_PROFANITY', 3),
+(N'dcm', 'WORD', 'VI_PROFANITY', 3),
+(N'đcm', 'WORD', 'VI_PROFANITY', 3),
+(N'dkm', 'WORD', 'VI_PROFANITY', 3),
+(N'đkm', 'WORD', 'VI_PROFANITY', 3),
+(N'vcl', 'WORD', 'VI_PROFANITY', 2),
+(N'vl', 'WORD', 'VI_PROFANITY', 2),
+(N'vkl', 'WORD', 'VI_PROFANITY', 2),
+(N'cc', 'WORD', 'VI_PROFANITY', 2),
+(N'cl', 'WORD', 'VI_PROFANITY', 2),
+(N'clm', 'WORD', 'VI_PROFANITY', 3),
+(N'cmm', 'WORD', 'VI_PROFANITY', 3),
+(N'cmn', 'WORD', 'VI_PROFANITY', 2),
+(N'cdmm', 'WORD', 'VI_PROFANITY', 3),
+(N'deo', 'WORD', 'VI_PROFANITY', 2),
+(N'đéo', 'WORD', 'VI_PROFANITY', 2),
+(N'đĩ', 'WORD', 'VI_PROFANITY', 3),
+(N'cave', 'WORD', 'VI_PROFANITY', 2),
+(N'nung', 'WORD', 'VI_PROFANITY', 2),
+(N'nứng', 'WORD', 'VI_PROFANITY', 2),
+(N'dam', 'WORD', 'VI_PROFANITY', 2),
+(N'dâm', 'WORD', 'VI_PROFANITY', 2),
+(N'chich', 'WORD', 'VI_PROFANITY', 3),
+(N'chịch', 'WORD', 'VI_PROFANITY', 3),
+(N'xoac', 'WORD', 'VI_PROFANITY', 3),
+(N'xoạc', 'WORD', 'VI_PROFANITY', 3),
+(N'cut', 'WORD', 'VI_PROFANITY', 2),
+(N'cứt', 'WORD', 'VI_PROFANITY', 2),
+(N'đái', 'WORD', 'VI_PROFANITY', 2),
+-- VI_PROFANITY (PHRASE)
+(N'con di', 'PHRASE', 'VI_PROFANITY', 3),
+(N'con cac', 'PHRASE', 'VI_PROFANITY', 3),
+(N'cai lon', 'PHRASE', 'VI_PROFANITY', 3),
+(N'dit me', 'PHRASE', 'VI_PROFANITY', 3),
+(N'du ma', 'PHRASE', 'VI_PROFANITY', 3),
+(N'du me', 'PHRASE', 'VI_PROFANITY', 3),
+(N'me may', 'PHRASE', 'VI_PROFANITY', 3),
+(N'bo may', 'PHRASE', 'VI_PROFANITY', 2),
+(N'cha may', 'PHRASE', 'VI_PROFANITY', 2),
+(N'oc cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'suc vat', 'PHRASE', 'VI_PROFANITY', 3),
+(N'khon nan', 'PHRASE', 'VI_PROFANITY', 2),
+(N'mat day', 'PHRASE', 'VI_PROFANITY', 2),
+(N'do cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'thang cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'con cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'ngu nhu cho', 'PHRASE', 'VI_PROFANITY', 3),
+(N'vai lon', 'PHRASE', 'VI_PROFANITY', 3),
+(N'vai cac', 'PHRASE', 'VI_PROFANITY', 3),
+(N'do di', 'PHRASE', 'VI_PROFANITY', 3),
+(N'lam tinh', 'PHRASE', 'VI_PROFANITY', 3),
+(N'bu cu', 'PHRASE', 'VI_PROFANITY', 3),
+(N'liem lon', 'PHRASE', 'VI_PROFANITY', 3),
+(N'choi gai', 'PHRASE', 'VI_PROFANITY', 3),
+-- EN_PROFANITY (WORD & PHRASE)
+(N'fuck', 'WORD', 'EN_PROFANITY', 3),
+(N'fck', 'WORD', 'EN_PROFANITY', 3),
+(N'fuk', 'WORD', 'EN_PROFANITY', 3),
+(N'fucker', 'WORD', 'EN_PROFANITY', 3),
+(N'fucking', 'WORD', 'EN_PROFANITY', 3),
+(N'motherfucker', 'WORD', 'EN_PROFANITY', 3),
+(N'shit', 'WORD', 'EN_PROFANITY', 2),
+(N'bullshit', 'WORD', 'EN_PROFANITY', 2),
+(N'bitch', 'WORD', 'EN_PROFANITY', 3),
+(N'btch', 'WORD', 'EN_PROFANITY', 3),
+(N'dick', 'WORD', 'EN_PROFANITY', 3),
+(N'cock', 'WORD', 'EN_PROFANITY', 3),
+(N'pussy', 'WORD', 'EN_PROFANITY', 3),
+(N'cunt', 'WORD', 'EN_PROFANITY', 3),
+(N'asshole', 'WORD', 'EN_PROFANITY', 3),
+(N'bastard', 'WORD', 'EN_PROFANITY', 2),
+(N'slut', 'WORD', 'EN_PROFANITY', 3),
+(N'whore', 'WORD', 'EN_PROFANITY', 3),
+(N'porn', 'WORD', 'EN_PROFANITY', 2),
+(N'hentai', 'WORD', 'EN_PROFANITY', 2),
+(N'blowjob', 'WORD', 'EN_PROFANITY', 3),
+(N'handjob', 'WORD', 'EN_PROFANITY', 3),
+(N'masturbate', 'WORD', 'EN_PROFANITY', 3),
+(N'nigger', 'WORD', 'EN_PROFANITY', 3),
+(N'faggot', 'WORD', 'EN_PROFANITY', 3),
+-- OBSCENE_SYMBOL (SYMBOL_REGEX)
+(N'3\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'8\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'[cC]\s*={1,}\s*3', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'[bB]\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*\.\s*[yY]\s*\.\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*\.\s*\)\s*\(\s*\.\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*_\s*\|\s*_\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'\(\s*o\s*\)\s*\(\s*o\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])c[*@!$#._\-]+c(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])l[*@!$#._\-]+n(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])b[*@!$#._\-]{1,3}m(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])d[*@!$#._\-]+i(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])[dđ][*@!$#._\-]+t(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])f[*@!$#._\-]+c[*@!$#._\-]*k(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])sh[*@!$#._\-]+t(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'(?<![\p{L}\p{N}])b[*@!$#._\-]+tch(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'🖕', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'🍆\s*💦', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
+(N'🍑\s*💦', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3);
 GO
 
 -- ================================================================
--- SEED DATA: 10 Movies (5 NOW_SHOWING, 5 COMING_SOON)
+-- SEED DATA: Movies (19 movies), MovieTranslations, MovieGallery, MovieCast
 -- ================================================================
 SET IDENTITY_INSERT Movies ON;
 INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_date, end_date, director, cast, description, poster_url, backdrop_url, trailer_url, age_rating, formats, status, language, country) VALUES
@@ -255,31 +497,31 @@ INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_dat
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=V6wWKNij_1M', 'T18', '4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
-(6, N'Huyền Thoại Rồng Băng', N'Legend of the Frost Dragon', N'Giả Tưởng, Hành Động', 132, '2026-12-25', '2027-02-28', N'Victor Vũ', N'Quốc Huy, Đinh Ngọc Diệp, Thuận Nguyễn',
+(6, N'Huyền Thoại Rồng Băng', N'Legend of the Frost Dragon', N'Giả Tưởng, Hành Động', 132, '2027-01-08', '2027-03-15', N'Victor Vũ', N'Quốc Huy, Đinh Ngọc Diệp, Thuận Nguyễn',
  N'Khi mùa đông vĩnh cửu bao trùm phương Bắc, một hiệp sĩ trẻ phải đánh thức rồng băng cổ đại để bảo vệ vương thành khỏi bóng tối.',
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=EXeTwQWrcwY', 'T13', 'IMAX, 3D, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
-(7, N'Bản Giao Hưởng Đêm Giáng Sinh', N'Christmas Eve Symphony', N'Âm Nhạc, Gia Đình', 110, '2026-12-22', '2027-02-15', N'Charlie Nguyễn', N'Isaac, Phương Mỹ Chi, Nghệ sĩ Thành Lộc',
+(7, N'Bản Giao Hưởng Đêm Giáng Sinh', N'Christmas Eve Symphony', N'Âm Nhạc, Gia Đình', 110, '2027-01-05', '2027-03-10', N'Charlie Nguyễn', N'Isaac, Phương Mỹ Chi, Nghệ sĩ Thành Lộc',
  N'Dàn nhạc giao hưởng nhí chạy đua với thời gian để kịp hoàn thành buổi hòa nhạc thiện nguyện đúng khoảnh khắc chuông Giáng Sinh ngân vang.',
  N'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=u2NuUVbfzmA', 'P', '2D', 'COMING_SOON', N'Tiếng Việt - Lồng tiếng', N'Việt Nam'),
 
-(8, N'Chiến Binh Thép: Khởi Nguyên', N'Iron Vanguard: Genesis', N'Hành Động, Khoa Học Viễn Tưởng', 148, '2026-12-25', '2027-03-01', N'Marcus Vance', N'Chris Evans, Gemma Chan, Trương Thế Vinh',
+(8, N'Chiến Binh Thép: Khởi Nguyên', N'Iron Vanguard: Genesis', N'Hành Động, Khoa Học Viễn Tưởng', 148, '2027-01-15', '2027-03-25', N'Marcus Vance', N'Chris Evans, Gemma Chan, Trương Thế Vinh',
  N'Thế hệ chiến binh cơ khí đầu tiên được kích hoạt nhằm ngăn chặn trí tuệ nhân tạo nổi loạn trên trạm quỹ đạo.',
  N'https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=Way9Dexny3w', 'T16', 'IMAX, 4DX, 2D', 'COMING_SOON', N'Tiếng Anh - Phụ đề Tiếng Việt', N'Hoa Kỳ'),
 
-(9, N'Chuyến Tàu Xuyên Đêm', N'Midnight Express 2099', N'Bí Ẩn, Giật Gân', 126, '2026-12-28', '2027-03-05', N'Hàm Trần', N'Thái Hòa, Phương Anh Đào, Quốc Trường',
+(9, N'Chuyến Tàu Xuyên Đêm', N'Midnight Express 2099', N'Bí Ẩn, Giật Gân', 126, '2027-01-22', '2027-04-01', N'Hàm Trần', N'Thái Hòa, Phương Anh Đào, Quốc Trường',
  N'Trên chuyến tàu siêu tốc xuyên lục địa không điểm dừng, mười hai hành khách phát hiện mỗi người đều nắm giữ một mảnh ghép của vụ án mất tích.',
  N'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=YoHD9XEInc0', 'T16', '4DX, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
-(10, N'Pháo Hoa Đêm Giao Thừa', N'New Year Fireworks', N'Hài Hước, Tình Cảm', 116, '2026-12-31', '2027-03-10', N'Vũ Ngọc Đãng', N'Trấn Thành, Ninh Dương Lan Ngọc, Tuấn Trần',
+(10, N'Pháo Hoa Đêm Giao Thừa', N'New Year Fireworks', N'Hài Hước, Tình Cảm', 116, '2027-01-29', '2027-04-10', N'Vũ Ngọc Đãng', N'Trấn Thành, Ninh Dương Lan Ngọc, Tuấn Trần',
  N'Ba gia đình xa lạ bị kẹt cùng nhau tại sân thượng khách sạn ven sông đúng đêm giao thừa, tạo nên chuỗi tình huống dở khóc dở cười đầy ấm áp.',
  N'https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80',
@@ -288,9 +530,73 @@ INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_dat
 SET IDENTITY_INSERT Movies OFF;
 GO
 
--- ================================================================
--- SEED DATA: MovieTranslations (English)
--- ================================================================
+SET IDENTITY_INSERT Movies ON;
+INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_date, end_date, director, cast, description, poster_url, backdrop_url, trailer_url, age_rating, formats, status, language, country) VALUES
+    (11, N'Hành Trình Cánh Buồm Xanh', N'The Emerald Sail Voyage', N'Phiêu Lưu, Gia Đình', 105, '2026-12-02', '2027-01-31',
+     N'Lê Minh Quân', N'Bảo An, Gia Huy, NSƯT Thành Lộc',
+     N'Cậu bé Hải Đăng cùng chú vẹt biển thông minh giương buồm ra khơi tìm lại ngọn hải đăng cổ thất lạc giữa đại dương xanh.',
+     'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'P', '2D, 3D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam'),
+
+    (12, N'Giai Điệu Mùa Hè', N'Summer Melody', N'Hoạt Hình, Gia Đình', 98, '2026-12-03', '2027-01-31',
+     N'Nguyễn Thảo Vy', N'Khánh An, Minh Khang, Thu Trang',
+     N'Nhóm bạn nhỏ ở thị trấn ven biển lập ban nhạc nhí để cứu lấy lễ hội âm nhạc truyền thống trước khi mùa hè khép lại.',
+     'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'P', '2D', 'NOW_SHOWING', N'Lồng Tiếng Việt', N'Nhật Bản'),
+
+    (13, N'Bí Mật Khu Rừng Đom Đóm', N'Secret of Firefly Forest', N'Hoạt Hình, Phiêu Lưu', 102, '2026-12-04', '2027-01-31',
+     N'Trần Hoàng Nam', N'Bé Miu, Quang Tuấn, Lan Ngọc',
+     N'Khi ánh sáng đom đóm dần tắt, hai chị em bước vào khu rừng cổ tích để giải cứu linh hồn mùa xuân đang ngủ quên.',
+     'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'K', '2D, 3D', 'NOW_SHOWING', N'Phụ Đề / Lồng Tiếng', N'Hàn Quốc'),
+
+    (14, N'Đường Đua Ánh Sáng', N'Velocity of Light', N'Hành Động, Khoa Học Viễn Tưởng', 126, '2026-12-04', '2027-01-31',
+     N'Charlie Nguyễn', N'Johnny Trí Nguyễn, Ngô Thanh Vân, Tuấn Trần',
+     N'Trong giải đua xe lượng tử xuyên thành phố tương lai, tay đua số 07 phải phá vỡ âm mưu thao túng hệ thống năng lượng.',
+     'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T13', 'IMAX, 4DX, 2D', 'NOW_SHOWING', N'Tiếng Anh - Phụ Đề Việt', N'Mỹ'),
+
+    (15, N'Bản Giao Hưởng Thời Gian', N'Symphony of Time', N'Tâm Lý, Tình Cảm', 114, '2026-12-05', '2027-01-31',
+     N'Phan Gia Nhật Linh', N'Kaity Nguyễn, Quốc Anh, Hồng Đào',
+     N'Một nghệ sĩ dương cầm tình cờ tìm thấy cuốn nhật ký viết năm 1998, mở ra mối liên kết kỳ diệu vượt qua hai thập kỷ.',
+     'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T13', '2D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam'),
+
+    (16, N'Kẻ Săn Dấu Vết', N'The Trace Hunter', N'Hành Động, Giật Gân', 128, '2026-12-05', '2027-01-31',
+     N'Victor Vũ', N'Quách Ngọc Ngoan, Thuận Nguyễn, Rima Thanh Vy',
+     N'Một cựu điều tra viên pháp y buộc phải tái xuất khi hàng loạt vụ mất tích bí ẩn lặp lại đúng hồ sơ vụ án 10 năm trước.',
+     'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T16', '3D, 2D', 'NOW_SHOWING', N'Tiếng Anh - Phụ Đề Việt', N'Mỹ'),
+
+    (17, N'Hồ Sơ Mật Đêm Đông', N'Winter Night Dossier', N'Bí Ẩn, Giật Gân', 121, '2026-12-06', '2027-01-31',
+     N'Park Chan-Ho', N'Lee Min-Ho, Kim Go-Eun, Park Hae-Soo',
+     N'Trên chuyến tàu cao tốc bị cô lập bởi bão tuyết, một mật vụ phát hiện chiếc vali chứa danh sách nội gián đang nằm trong toa hành khách.',
+     'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T16', '2D', 'NOW_SHOWING', N'Tiếng Hàn - Phụ Đề Việt', N'Hàn Quốc'),
+
+    (18, N'Bóng Ma Nhà Hát Cổ', N'Phantom of the Old Theater', N'Kinh Dị, Bí Ẩn', 112, '2026-12-06', '2027-01-31',
+     N'Lưu Thành Luân', N'Quang Tuấn, Phương Anh Đào, Hạnh Thúy',
+     N'Đoàn kịch trẻ phục dựng vở diễn bị nguyền rủa tại nhà hát bỏ hoang trăm năm tuổi và đánh thức thế lực ẩn sau tấm màn nhung.',
+     'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T18', '4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam'),
+
+    (19, N'Lời Nguyền Phòng Số 9', N'Curse of Room 9', N'Kinh Dị, Giật Gân', 109, '2026-12-06', '2027-01-31',
+     N'James Wan-Minh', N'Thiên An, Quốc Trường, Lâm Thanh Mỹ',
+     N'Mỗi vị khách nhận chìa khóa phòng số 9 ở khách sạn vùng cao đều nghe thấy tiếng gõ cửa đúng 03:09 sáng cùng ký ức kinh hoàng.',
+     'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1505635552518-3448ff116af3?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T18', '2D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam');
+SET IDENTITY_INSERT Movies OFF;
+GO
+
 INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description, director, cast) VALUES
 (1,  'en', N'Infinite Horizon: Singularity', N'Sci-Fi, Adventure',       N'Crew SVC-09 crosses an artificial wormhole to search for a new habitable world, only to uncover a temporal anomaly that bends reality.', N'Nguyen Quang Dung', N'Tran Bao Son, Minh Hang, Lien Binh Phat'),
 (2,  'en', N'Codename: Nightfall',           N'Action, Thriller',        N'A former operative returns to the neon streets of Saigon after the national security data grid is breached in seconds.', N'Le Van Kiet', N'Ngo Thanh Van, Johnny Tri Nguyen, Kieu Minh Tuan'),
@@ -304,9 +610,24 @@ INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description, d
 (10, 'en', N'New Year Fireworks',            N'Comedy, Romance',         N'Three strangers and their families get snowed in on a riverside rooftop on New Year Eve, sparking hilarious warmth.', N'Vu Ngoc Dang', N'Tran Thanh, Ninh Duong Lan Ngoc, Tuan Tran');
 GO
 
--- ================================================================
--- SEED DATA: MovieGallery (30 photos) & MovieCast (40 actors)
--- ================================================================
+INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description)
+SELECT v.movie_id, 'en', v.title, v.genre, v.description
+FROM (VALUES
+    (11, N'The Emerald Sail Voyage', N'Adventure, Family', N'Young Hai Dang and his clever sea parrot set sail across the azure ocean in search of a lost ancient lighthouse.'),
+    (12, N'Summer Melody', N'Animation, Family', N'A group of coastal town kids forms a junior band to save their beloved traditional music festival before summer ends.'),
+    (13, N'Secret of Firefly Forest', N'Animation, Adventure', N'As the fireflies dim, two sisters enter an enchanted forest to awaken the sleeping spirit of spring.'),
+    (14, N'Velocity of Light', N'Action, Sci-Fi', N'In a futuristic quantum street race, driver 07 uncovers a high-stakes conspiracy behind the city power grid.'),
+    (15, N'Symphony of Time', N'Drama, Romance', N'A concert pianist discovers a 1998 diary that weaves an unforgettable connection across two decades.'),
+    (16, N'The Trace Hunter', N'Action, Thriller', N'A former forensic investigator returns to duty when a string of disappearances mirrors an unsolved case from ten years ago.'),
+    (17, N'Winter Night Dossier', N'Mystery, Thriller', N'Trapped aboard a snowbound express train, an agent must track a hidden mole carrying a classified briefcase.'),
+    (18, N'Phantom of the Old Theater', N'Horror, Mystery', N'A theater troupe revives a cursed play inside a century-old opera house, awakening something behind the velvet curtain.'),
+    (19, N'Curse of Room 9', N'Horror, Thriller', N'Every guest who checks into Room 9 at a misty highland hotel hears three knocks at 3:09 AM.')
+) AS v(movie_id, title, genre, description)
+WHERE NOT EXISTS (
+    SELECT 1 FROM MovieTranslations mt WHERE mt.movie_id = v.movie_id AND mt.lang_code = 'en'
+);
+GO
+
 INSERT INTO MovieGallery (movie_id, image_url, caption) VALUES
 (1, 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1400&q=85', N'Cảnh tàu SVC-09 tiếp cận vành đai điểm kỳ dị'),
 (1, 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=85', N'Trạm quan sát quỹ đạo Trái Đất'),
@@ -383,8 +704,7 @@ INSERT INTO MovieCast (movie_id, actor_name, role_name, avatar_url) VALUES
 GO
 
 -- ================================================================
--- SEED DATA: 10 Rooms (4x2D=752, 3x3D=420, 1xIMAX=250, 2x4DX=192)
--- Total: 1,614 Seats
+-- SEED DATA: Rooms (10 rooms), Seats, Combos
 -- ================================================================
 SET IDENTITY_INSERT Rooms ON;
 INSERT INTO Rooms (room_id, room_name, room_type, total_rows, total_cols, status) VALUES
@@ -401,9 +721,6 @@ INSERT INTO Rooms (room_id, room_name, room_type, total_rows, total_cols, status
 SET IDENTITY_INSERT Rooms OFF;
 GO
 
--- ================================================================
--- SEED DATA: 1,614 Seats (INSERT INTO ... VALUES)
--- ================================================================
 SET IDENTITY_INSERT Seats ON;
 INSERT INTO Seats (seat_id, room_id, seat_row, seat_number, seat_type, price_modifier) VALUES (1, 1, 'A', 1, 'STANDARD', 0.00);
 INSERT INTO Seats (seat_id, room_id, seat_row, seat_number, seat_type, price_modifier) VALUES (2, 1, 'A', 2, 'STANDARD', 0.00);
@@ -2022,10 +2339,6 @@ INSERT INTO Seats (seat_id, room_id, seat_row, seat_number, seat_type, price_mod
 SET IDENTITY_INSERT Seats OFF;
 GO
 
-
--- ================================================================
--- SEED DATA: 6 Combos & Sample BookingCombos
--- ================================================================
 SET IDENTITY_INSERT Combos ON;
 INSERT INTO Combos (combo_id, combo_code, combo_name, combo_name_en, description, description_en, price, image_url, badge_text, status) VALUES
 (1, 'SVC_MY_COMBO',     N'SVC My Combo',              N'SVC My Combo',              N'1 Bắp lớn vị tự chọn + 1 Nước ngọt lớn',                     N'1 Large Popcorn + 1 Large Soft Drink',                   95000.00,  'https://images.unsplash.com/photo-1585647347483-22b66260dfff?auto=format&fit=crop&w=500&q=80', N'FREE CARAMEL', 1),
@@ -2037,338 +2350,9 @@ INSERT INTO Combos (combo_id, combo_code, combo_name, combo_name_en, description
 SET IDENTITY_INSERT Combos OFF;
 GO
 
-
 -- ================================================================
--- TABLES & SEED DATA: MovieReviews & BannedWords
+-- SEED DATA: Showtimes (Dec 10 - Dec 17, 2026)
 -- ================================================================
-CREATE TABLE MovieReviews (
-    review_id INT IDENTITY(1,1) PRIMARY KEY,
-    movie_id INT NOT NULL,
-    user_id INT NOT NULL,
-    rating TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
-    comment NVARCHAR(1000) NOT NULL,
-    is_anonymous BIT NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    updated_at DATETIME NULL,
-    CONSTRAINT FK_MovieReviews_Movies FOREIGN KEY (movie_id) REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    CONSTRAINT FK_MovieReviews_Users FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
-);
-CREATE INDEX IX_MovieReviews_MovieCreated ON MovieReviews (movie_id, created_at DESC);
-GO
-
-CREATE TABLE BannedWords (
-    word_id INT IDENTITY(1,1) PRIMARY KEY,
-    pattern NVARCHAR(150) COLLATE Latin1_General_100_BIN2 NOT NULL UNIQUE,
-    match_type VARCHAR(20) NOT NULL CHECK (match_type IN ('WORD', 'PHRASE', 'SYMBOL_REGEX')),
-    category VARCHAR(30) NOT NULL,
-    severity TINYINT NOT NULL DEFAULT 2,
-    is_active BIT NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-GO
-
-INSERT INTO BannedWords (pattern, match_type, category, severity) VALUES
--- VI_PROFANITY (WORD)
-(N'cac', 'WORD', 'VI_PROFANITY', 3),
-(N'cak', 'WORD', 'VI_PROFANITY', 3),
-(N'cặc', 'WORD', 'VI_PROFANITY', 3),
-(N'lon', 'WORD', 'VI_PROFANITY', 3),
-(N'lồn', 'WORD', 'VI_PROFANITY', 3),
-(N'loz', 'WORD', 'VI_PROFANITY', 3),
-(N'l0n', 'WORD', 'VI_PROFANITY', 3),
-(N'buom', 'WORD', 'VI_PROFANITY', 3),
-(N'bướm', 'WORD', 'VI_PROFANITY', 3),
-(N'buoi', 'WORD', 'VI_PROFANITY', 3),
-(N'buồi', 'WORD', 'VI_PROFANITY', 3),
-(N'dai', 'WORD', 'VI_PROFANITY', 3),
-(N'dái', 'WORD', 'VI_PROFANITY', 3),
-(N'dit', 'WORD', 'VI_PROFANITY', 3),
-(N'địt', 'WORD', 'VI_PROFANITY', 3),
-(N'đit', 'WORD', 'VI_PROFANITY', 3),
-(N'du', 'WORD', 'VI_PROFANITY', 3),
-(N'đụ', 'WORD', 'VI_PROFANITY', 3),
-(N'dm', 'WORD', 'VI_PROFANITY', 2),
-(N'đm', 'WORD', 'VI_PROFANITY', 2),
-(N'dmm', 'WORD', 'VI_PROFANITY', 3),
-(N'đmm', 'WORD', 'VI_PROFANITY', 3),
-(N'dcm', 'WORD', 'VI_PROFANITY', 3),
-(N'đcm', 'WORD', 'VI_PROFANITY', 3),
-(N'dkm', 'WORD', 'VI_PROFANITY', 3),
-(N'đkm', 'WORD', 'VI_PROFANITY', 3),
-(N'vcl', 'WORD', 'VI_PROFANITY', 2),
-(N'vl', 'WORD', 'VI_PROFANITY', 2),
-(N'vkl', 'WORD', 'VI_PROFANITY', 2),
-(N'cc', 'WORD', 'VI_PROFANITY', 2),
-(N'cl', 'WORD', 'VI_PROFANITY', 2),
-(N'clm', 'WORD', 'VI_PROFANITY', 3),
-(N'cmm', 'WORD', 'VI_PROFANITY', 3),
-(N'cmn', 'WORD', 'VI_PROFANITY', 2),
-(N'cdmm', 'WORD', 'VI_PROFANITY', 3),
-(N'deo', 'WORD', 'VI_PROFANITY', 2),
-(N'đéo', 'WORD', 'VI_PROFANITY', 2),
-(N'đĩ', 'WORD', 'VI_PROFANITY', 3),
-(N'cave', 'WORD', 'VI_PROFANITY', 2),
-(N'nung', 'WORD', 'VI_PROFANITY', 2),
-(N'nứng', 'WORD', 'VI_PROFANITY', 2),
-(N'dam', 'WORD', 'VI_PROFANITY', 2),
-(N'dâm', 'WORD', 'VI_PROFANITY', 2),
-(N'chich', 'WORD', 'VI_PROFANITY', 3),
-(N'chịch', 'WORD', 'VI_PROFANITY', 3),
-(N'xoac', 'WORD', 'VI_PROFANITY', 3),
-(N'xoạc', 'WORD', 'VI_PROFANITY', 3),
-(N'cut', 'WORD', 'VI_PROFANITY', 2),
-(N'cứt', 'WORD', 'VI_PROFANITY', 2),
-(N'đái', 'WORD', 'VI_PROFANITY', 2),
--- VI_PROFANITY (PHRASE)
-(N'con di', 'PHRASE', 'VI_PROFANITY', 3),
-(N'con cac', 'PHRASE', 'VI_PROFANITY', 3),
-(N'cai lon', 'PHRASE', 'VI_PROFANITY', 3),
-(N'dit me', 'PHRASE', 'VI_PROFANITY', 3),
-(N'du ma', 'PHRASE', 'VI_PROFANITY', 3),
-(N'du me', 'PHRASE', 'VI_PROFANITY', 3),
-(N'me may', 'PHRASE', 'VI_PROFANITY', 3),
-(N'bo may', 'PHRASE', 'VI_PROFANITY', 2),
-(N'cha may', 'PHRASE', 'VI_PROFANITY', 2),
-(N'oc cho', 'PHRASE', 'VI_PROFANITY', 3),
-(N'suc vat', 'PHRASE', 'VI_PROFANITY', 3),
-(N'khon nan', 'PHRASE', 'VI_PROFANITY', 2),
-(N'mat day', 'PHRASE', 'VI_PROFANITY', 2),
-(N'do cho', 'PHRASE', 'VI_PROFANITY', 3),
-(N'thang cho', 'PHRASE', 'VI_PROFANITY', 3),
-(N'con cho', 'PHRASE', 'VI_PROFANITY', 3),
-(N'ngu nhu cho', 'PHRASE', 'VI_PROFANITY', 3),
-(N'vai lon', 'PHRASE', 'VI_PROFANITY', 3),
-(N'vai cac', 'PHRASE', 'VI_PROFANITY', 3),
-(N'do di', 'PHRASE', 'VI_PROFANITY', 3),
-(N'lam tinh', 'PHRASE', 'VI_PROFANITY', 3),
-(N'bu cu', 'PHRASE', 'VI_PROFANITY', 3),
-(N'liem lon', 'PHRASE', 'VI_PROFANITY', 3),
-(N'choi gai', 'PHRASE', 'VI_PROFANITY', 3),
--- EN_PROFANITY (WORD & PHRASE)
-(N'fuck', 'WORD', 'EN_PROFANITY', 3),
-(N'fck', 'WORD', 'EN_PROFANITY', 3),
-(N'fuk', 'WORD', 'EN_PROFANITY', 3),
-(N'fucker', 'WORD', 'EN_PROFANITY', 3),
-(N'fucking', 'WORD', 'EN_PROFANITY', 3),
-(N'motherfucker', 'WORD', 'EN_PROFANITY', 3),
-(N'shit', 'WORD', 'EN_PROFANITY', 2),
-(N'bullshit', 'WORD', 'EN_PROFANITY', 2),
-(N'bitch', 'WORD', 'EN_PROFANITY', 3),
-(N'btch', 'WORD', 'EN_PROFANITY', 3),
-(N'dick', 'WORD', 'EN_PROFANITY', 3),
-(N'cock', 'WORD', 'EN_PROFANITY', 3),
-(N'pussy', 'WORD', 'EN_PROFANITY', 3),
-(N'cunt', 'WORD', 'EN_PROFANITY', 3),
-(N'asshole', 'WORD', 'EN_PROFANITY', 3),
-(N'bastard', 'WORD', 'EN_PROFANITY', 2),
-(N'slut', 'WORD', 'EN_PROFANITY', 3),
-(N'whore', 'WORD', 'EN_PROFANITY', 3),
-(N'porn', 'WORD', 'EN_PROFANITY', 2),
-(N'hentai', 'WORD', 'EN_PROFANITY', 2),
-(N'blowjob', 'WORD', 'EN_PROFANITY', 3),
-(N'handjob', 'WORD', 'EN_PROFANITY', 3),
-(N'masturbate', 'WORD', 'EN_PROFANITY', 3),
-(N'nigger', 'WORD', 'EN_PROFANITY', 3),
-(N'faggot', 'WORD', 'EN_PROFANITY', 3),
--- OBSCENE_SYMBOL (SYMBOL_REGEX)
-(N'3\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'8\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'[cC]\s*={1,}\s*3', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'[bB]\s*={1,}\s*[dD]', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'\(\s*\.\s*[yY]\s*\.\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'\(\s*\.\s*\)\s*\(\s*\.\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'\(\s*_\s*\|\s*_\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'\(\s*o\s*\)\s*\(\s*o\s*\)', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])c[*@!$#._\-]+c(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])l[*@!$#._\-]+n(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])b[*@!$#._\-]{1,3}m(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])d[*@!$#._\-]+i(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])[dđ][*@!$#._\-]+t(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])f[*@!$#._\-]+c[*@!$#._\-]*k(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])sh[*@!$#._\-]+t(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'(?<![\p{L}\p{N}])b[*@!$#._\-]+tch(?![\p{L}\p{N}])', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'🖕', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'🍆\s*💦', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3),
-(N'🍑\s*💦', 'SYMBOL_REGEX', 'OBSCENE_SYMBOL', 3);
-GO
-
--- ================================================================
--- TABLES & SEED DATA: SeatLocks, PricingRules, ComboOrders, Watchlist, ReviewLikes
--- ================================================================
-CREATE TABLE SeatLocks (
-    lock_id INT IDENTITY(1,1) PRIMARY KEY,
-    showtime_id INT NOT NULL REFERENCES Showtimes(showtime_id) ON DELETE CASCADE,
-    seat_id INT NOT NULL REFERENCES Seats(seat_id),
-    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
-    locked_at DATETIME NOT NULL DEFAULT GETDATE(),
-    expires_at DATETIME NOT NULL,
-    CONSTRAINT UQ_SeatLocks_ShowtimeSeat UNIQUE (showtime_id, seat_id)
-);
-CREATE INDEX IX_SeatLocks_ExpiresAt ON SeatLocks (expires_at);
-GO
-
-CREATE TABLE PricingRules (
-    rule_id INT IDENTITY(1,1) PRIMARY KEY,
-    rule_code VARCHAR(40) NOT NULL UNIQUE,
-    rule_name NVARCHAR(120) NOT NULL,
-    rule_name_en NVARCHAR(120) NOT NULL,
-    rule_type VARCHAR(20) NOT NULL CHECK (rule_type IN ('TIME_SLOT', 'DAY_TYPE', 'AUDIENCE')),
-    condition_key VARCHAR(30) NOT NULL,
-    adjustment_type VARCHAR(15) NOT NULL CHECK (adjustment_type IN ('FIXED', 'PERCENT')),
-    adjustment_value DECIMAL(10,2) NOT NULL,
-    is_active BIT NOT NULL DEFAULT 1
-);
-GO
-
-INSERT INTO PricingRules (rule_code, rule_name, rule_name_en, rule_type, condition_key, adjustment_type, adjustment_value) VALUES
-('EARLY_BIRD',  N'Suất chiếu sớm trước 10:00',       N'Early Bird (before 10:00)',    'TIME_SLOT', 'EARLY_BIRD',  'FIXED', -15000.00),
-('LATE_NIGHT',  N'Suất chiếu khuya sau 22:00',       N'Late Night (after 22:00)',     'TIME_SLOT', 'LATE_NIGHT',  'FIXED', -10000.00),
-('WEEKDAY',     N'Ưu đãi ngày thường (T2–T5)',       N'Weekday Saver (Mon–Thu)',      'DAY_TYPE',  'WEEKDAY',     'FIXED', -10000.00),
-('WEEKEND',     N'Phụ thu cuối tuần (T6–CN)',        N'Weekend Surcharge (Fri–Sun)',  'DAY_TYPE',  'WEEKEND',     'FIXED',  15000.00),
-('U22_STUDENT', N'Ưu đãi U22 / Học sinh - Sinh viên', N'U22 / Student Discount',      'AUDIENCE',  'U22_STUDENT', 'FIXED', -20000.00);
-GO
-
-CREATE TABLE ComboOrders (
-    combo_order_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES Users(user_id),
-    order_code VARCHAR(30) NOT NULL UNIQUE,
-    total_amount DECIMAL(10,2) NOT NULL,
-    payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'PAID', 'CANCELLED')),
-    payment_method VARCHAR(30) NULL,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-CREATE INDEX IX_ComboOrders_UserCreated ON ComboOrders (user_id, created_at DESC);
-GO
-
-CREATE TABLE ComboOrderItems (
-    item_id INT IDENTITY(1,1) PRIMARY KEY,
-    combo_order_id INT NOT NULL REFERENCES ComboOrders(combo_order_id) ON DELETE CASCADE,
-    combo_id INT NOT NULL REFERENCES Combos(combo_id),
-    quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 8),
-    unit_price DECIMAL(10,2) NOT NULL,
-    subtotal DECIMAL(10,2) NOT NULL
-);
-GO
-
-CREATE TABLE MovieWatchlist (
-    watchlist_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
-    movie_id INT NOT NULL REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT UQ_MovieWatchlist_UserMovie UNIQUE (user_id, movie_id)
-);
-GO
-
-CREATE TABLE ReviewLikes (
-    like_id INT IDENTITY(1,1) PRIMARY KEY,
-    review_id INT NOT NULL REFERENCES MovieReviews(review_id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE NO ACTION,
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT UQ_ReviewLikes_ReviewUser UNIQUE (review_id, user_id)
-);
-GO
-
--- ============================================================================
--- Seed 9 additional NOW_SHOWING movies (2 P, 1 K, 2 T13, 2 T16, 2 T18)
--- ============================================================================
-IF NOT EXISTS (SELECT 1 FROM Movies WHERE movie_id = 11)
-BEGIN
-    SET IDENTITY_INSERT Movies ON;
-    INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_date, end_date, director, cast, description, poster_url, backdrop_url, trailer_url, age_rating, formats, status, language, country) VALUES
-    (11, N'Hành Trình Cánh Buồm Xanh', N'The Emerald Sail Voyage', N'Phiêu Lưu, Gia Đình', 105, '2026-12-02', '2027-01-31',
-     N'Lê Minh Quân', N'Bảo An, Gia Huy, NSƯT Thành Lộc',
-     N'Cậu bé Hải Đăng cùng chú vẹt biển thông minh giương buồm ra khơi tìm lại ngọn hải đăng cổ thất lạc giữa đại dương xanh.',
-     'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'P', '2D, 3D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam'),
-
-    (12, N'Giai Điệu Mùa Hè', N'Summer Melody', N'Hoạt Hình, Gia Đình', 98, '2026-12-03', '2027-01-31',
-     N'Nguyễn Thảo Vy', N'Khánh An, Minh Khang, Thu Trang',
-     N'Nhóm bạn nhỏ ở thị trấn ven biển lập ban nhạc nhí để cứu lấy lễ hội âm nhạc truyền thống trước khi mùa hè khép lại.',
-     'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'P', '2D', 'NOW_SHOWING', N'Lồng Tiếng Việt', N'Nhật Bản'),
-
-    (13, N'Bí Mật Khu Rừng Đom Đóm', N'Secret of Firefly Forest', N'Hoạt Hình, Phiêu Lưu', 102, '2026-12-04', '2027-01-31',
-     N'Trần Hoàng Nam', N'Bé Miu, Quang Tuấn, Lan Ngọc',
-     N'Khi ánh sáng đom đóm dần tắt, hai chị em bước vào khu rừng cổ tích để giải cứu linh hồn mùa xuân đang ngủ quên.',
-     'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'K', '2D, 3D', 'NOW_SHOWING', N'Phụ Đề / Lồng Tiếng', N'Hàn Quốc'),
-
-    (14, N'Đường Đua Ánh Sáng', N'Velocity of Light', N'Hành Động, Khoa Học Viễn Tưởng', 126, '2026-12-04', '2027-01-31',
-     N'Charlie Nguyễn', N'Johnny Trí Nguyễn, Ngô Thanh Vân, Tuấn Trần',
-     N'Trong giải đua xe lượng tử xuyên thành phố tương lai, tay đua số 07 phải phá vỡ âm mưu thao túng hệ thống năng lượng.',
-     'https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T13', 'IMAX, 4DX, 2D', 'NOW_SHOWING', N'Tiếng Anh - Phụ Đề Việt', N'Mỹ'),
-
-    (15, N'Bản Giao Hưởng Thời Gian', N'Symphony of Time', N'Tâm Lý, Tình Cảm', 114, '2026-12-05', '2027-01-31',
-     N'Phan Gia Nhật Linh', N'Kaity Nguyễn, Quốc Anh, Hồng Đào',
-     N'Một nghệ sĩ dương cầm tình cờ tìm thấy cuốn nhật ký viết năm 1998, mở ra mối liên kết kỳ diệu vượt qua hai thập kỷ.',
-     'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T13', '2D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam'),
-
-    (16, N'Kẻ Săn Dấu Vết', N'The Trace Hunter', N'Hành Động, Giật Gân', 128, '2026-12-05', '2027-01-31',
-     N'Victor Vũ', N'Quách Ngọc Ngoan, Thuận Nguyễn, Rima Thanh Vy',
-     N'Một cựu điều tra viên pháp y buộc phải tái xuất khi hàng loạt vụ mất tích bí ẩn lặp lại đúng hồ sơ vụ án 10 năm trước.',
-     'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T16', '3D, 2D', 'NOW_SHOWING', N'Tiếng Anh - Phụ Đề Việt', N'Mỹ'),
-
-    (17, N'Hồ Sơ Mật Đêm Đông', N'Winter Night Dossier', N'Bí Ẩn, Giật Gân', 121, '2026-12-06', '2027-01-31',
-     N'Park Chan-Ho', N'Lee Min-Ho, Kim Go-Eun, Park Hae-Soo',
-     N'Trên chuyến tàu cao tốc bị cô lập bởi bão tuyết, một mật vụ phát hiện chiếc vali chứa danh sách nội gián đang nằm trong toa hành khách.',
-     'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T16', '2D', 'NOW_SHOWING', N'Tiếng Hàn - Phụ Đề Việt', N'Hàn Quốc'),
-
-    (18, N'Bóng Ma Nhà Hát Cổ', N'Phantom of the Old Theater', N'Kinh Dị, Bí Ẩn', 112, '2026-12-06', '2027-01-31',
-     N'Lưu Thành Luân', N'Quang Tuấn, Phương Anh Đào, Hạnh Thúy',
-     N'Đoàn kịch trẻ phục dựng vở diễn bị nguyền rủa tại nhà hát bỏ hoang trăm năm tuổi và đánh thức thế lực ẩn sau tấm màn nhung.',
-     'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T18', '4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam'),
-
-    (19, N'Lời Nguyền Phòng Số 9', N'Curse of Room 9', N'Kinh Dị, Giật Gân', 109, '2026-12-06', '2027-01-31',
-     N'James Wan-Minh', N'Thiên An, Quốc Trường, Lâm Thanh Mỹ',
-     N'Mỗi vị khách nhận chìa khóa phòng số 9 ở khách sạn vùng cao đều nghe thấy tiếng gõ cửa đúng 03:09 sáng cùng ký ức kinh hoàng.',
-     'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=700&q=80',
-     'https://images.unsplash.com/photo-1505635552518-3448ff116af3?auto=format&fit=crop&w=1400&q=80',
-     'https://www.youtube.com/embed/dQw4w9WgXcQ', 'T18', '2D', 'NOW_SHOWING', N'Tiếng Việt', N'Việt Nam');
-    SET IDENTITY_INSERT Movies OFF;
-END;
-GO
-
-INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description)
-SELECT v.movie_id, 'en', v.title, v.genre, v.description
-FROM (VALUES
-    (11, N'The Emerald Sail Voyage', N'Adventure, Family', N'Young Hai Dang and his clever sea parrot set sail across the azure ocean in search of a lost ancient lighthouse.'),
-    (12, N'Summer Melody', N'Animation, Family', N'A group of coastal town kids forms a junior band to save their beloved traditional music festival before summer ends.'),
-    (13, N'Secret of Firefly Forest', N'Animation, Adventure', N'As the fireflies dim, two sisters enter an enchanted forest to awaken the sleeping spirit of spring.'),
-    (14, N'Velocity of Light', N'Action, Sci-Fi', N'In a futuristic quantum street race, driver 07 uncovers a high-stakes conspiracy behind the city power grid.'),
-    (15, N'Symphony of Time', N'Drama, Romance', N'A concert pianist discovers a 1998 diary that weaves an unforgettable connection across two decades.'),
-    (16, N'The Trace Hunter', N'Action, Thriller', N'A former forensic investigator returns to duty when a string of disappearances mirrors an unsolved case from ten years ago.'),
-    (17, N'Winter Night Dossier', N'Mystery, Thriller', N'Trapped aboard a snowbound express train, an agent must track a hidden mole carrying a classified briefcase.'),
-    (18, N'Phantom of the Old Theater', N'Horror, Mystery', N'A theater troupe revives a cursed play inside a century-old opera house, awakening something behind the velvet curtain.'),
-    (19, N'Curse of Room 9', N'Horror, Thriller', N'Every guest who checks into Room 9 at a misty highland hotel hears three knocks at 3:09 AM.')
-) AS v(movie_id, title, genre, description)
-WHERE NOT EXISTS (
-    SELECT 1 FROM MovieTranslations mt WHERE mt.movie_id = v.movie_id AND mt.lang_code = 'en'
-);
-GO
-
--- ============================================================================
--- Update COMING_SOON release dates to 2027
--- ============================================================================
-UPDATE Movies SET release_date = '2027-01-08', end_date = '2027-03-15' WHERE movie_id = 6;
-UPDATE Movies SET release_date = '2027-01-05', end_date = '2027-03-10' WHERE movie_id = 7;
-UPDATE Movies SET release_date = '2027-01-15', end_date = '2027-03-25' WHERE movie_id = 8;
-UPDATE Movies SET release_date = '2027-01-22', end_date = '2027-04-01' WHERE movie_id = 9;
-UPDATE Movies SET release_date = '2027-01-29', end_date = '2027-04-10' WHERE movie_id = 10;
-GO
-
 -- Clean NOW_SHOWING Showtimes (Dec 10 - Dec 17, 2026; 4 days/movie, 3-4 slots/day, 0 overlaps)
 
 INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-10', '09:00:00', '11:22:00', 115000.00, 'OPEN');
@@ -2548,23 +2532,27 @@ INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_
 INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-16', '13:30:00', '15:19:00', 90000.00, 'OPEN');
 GO
 
--- ============================================================================
--- Seed 10 CUSTOMER, 3 STAFF, 2 ADMIN accounts
--- ============================================================================
-INSERT INTO Users (username, password, full_name, email, phone, role, status) VALUES
-('minhtuan99',   'Tuan@2026',    N'Phạm Minh Tuấn',            'minhtuan99@gmail.com',   '0911000101', 'CUSTOMER', 1),
-('lanhuong.vh',  'Huong#8899',   N'Vũ Hoàng Lan Hương',        'lanhuong.vh@yahoo.com',  '0912000102', 'CUSTOMER', 1),
-('ducmanh.dev',  'Manh!4521',    N'Đặng Đức Mạnh',             'ducmanh.dev@outlook.com','0913000103', 'CUSTOMER', 1),
-('ngocmai.le',   'Mai$7741',     N'Lê Ngọc Mai',               'ngocmai.le@icloud.com',  '0914000104', 'CUSTOMER', 1),
-('hoangnam.fpt', 'NamFpt#90',    N'Bùi Hoàng Nam',             'hoangnam.fpt@fpt.edu.vn','0915000105', 'CUSTOMER', 1),
-('thuytrang.ng', 'Trang@6622',   N'Nguyễn Thùy Trang',         'thuytrang.ng@hotmail.com','0916000106','CUSTOMER', 1),
-('giabao.trn',   'BaoPro*31',    N'Trần Gia Bảo',              'giabao.trn@proton.me',   '0917000107', 'CUSTOMER', 1),
-('khanhlinh.do', 'LinhZoho!7',   N'Đỗ Khánh Linh',             'khanhlinh.do@zoho.com',  '0918000108', 'CUSTOMER', 1),
-('anhkhoa.vo',   'KhoaLive#55',  N'Võ Anh Khoa',               'anhkhoa.vo@live.com',    '0919000109', 'CUSTOMER', 1),
-('phuongvy.vnu', 'VyVnu@2026',   N'Hoàng Phương Vy',           'phuongvy.vnu@vnu.edu.vn','0920000110', 'CUSTOMER', 1),
-('staff.hanoi',  'SvcStaffHN#1', N'Nguyễn Văn Hùng (NV Hà Nội)','staff.hanoi@svc.vn',    '0931000201', 'STAFF',    1),
-('staff.hcm',    'SvcStaffSG#2', N'Trần Thị Thu Hà (NV TP.HCM)','staff.hcm@svc.vn',     '0932000202', 'STAFF',    1),
-('staff.danang', 'SvcStaffDN#3', N'Lê Quốc Bảo (NV Đà Nẵng)', 'staff.danang@svc.vn',   '0933000203', 'STAFF',    1),
-('admin.ops',    'SvcAdminOps!9',N'Quản Trị Vận Hành SVC',     'admin.ops@svc.vn',      '0941000301', 'ADMIN',    1),
-('admin.sys',    'SvcAdminSys!8',N'Quản Trị Hệ Thống SVC',     'admin.sys@svc.vn',      '0942000302', 'ADMIN',    1);
+-- ================================================================
+-- SEED DATA: 5 Sample Past PAID Bookings (Verified Viewer Review Testing)
+-- ================================================================
+DECLARE @s6_1 INT = (SELECT TOP 1 seat_id FROM Seats WHERE room_id = 6 AND seat_row = 'E' AND seat_number = 5);
+DECLARE @s6_2 INT = (SELECT TOP 1 seat_id FROM Seats WHERE room_id = 6 AND seat_row = 'E' AND seat_number = 6);
+DECLARE @u6 INT = (SELECT TOP 1 user_id FROM Users WHERE username = 'minhtuan99');
+
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (3, 1, 'SVC9001001', 135000, 'VietQR', 'PAID', '2026-12-09 19:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 811, 135000);
+
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (4, 1, 'SVC9001002', 135000, 'MoMo', 'PAID', '2026-12-09 20:15:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 812, 135000);
+
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (5, 2, 'SVC9001003', 135000, 'ZaloPay', 'PAID', '2026-12-10 08:40:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 813, 135000);
+
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (3, 13, 'SVC9001004', 135000, 'VietQR', 'PAID', '2026-12-10 09:10:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), @s6_1, 135000);
+
+IF @u6 IS NOT NULL BEGIN
+    INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (@u6, 13, 'SVC9001005', 135000, 'VNPay', 'PAID', '2026-12-10 09:45:00');
+    INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), @s6_2, 135000);
+END
 GO

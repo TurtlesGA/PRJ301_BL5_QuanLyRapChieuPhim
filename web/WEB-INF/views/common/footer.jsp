@@ -62,9 +62,10 @@
 <jsp:include page="/WEB-INF/views/common/auth-modal.jsp"/>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="${pageContext.request.contextPath}/assets/js/i18n.js?v=37"></script>
-<script src="${pageContext.request.contextPath}/assets/js/auth-modal.js?v=14"></script>
+<script src="${pageContext.request.contextPath}/assets/js/i18n.js?v=39"></script>
+<script src="${pageContext.request.contextPath}/assets/js/auth-modal.js?v=18"></script>
 <script src="${pageContext.request.contextPath}/assets/js/countdown.js?v=15"></script>
 <script src="${pageContext.request.contextPath}/assets/js/age-warning.js?v=3"></script>
+<script src="${pageContext.request.contextPath}/assets/js/double-submit-guard.js?v=1"></script>
 </body>
 </html>

@@ -184,4 +184,16 @@ public class ComboOrderDAO {
             return false;
         }
     }
+
+    public int expireStalePendingOrders() {
+        String sql = "UPDATE ComboOrders SET payment_status = 'CANCELLED' "
+                + "WHERE payment_status = 'PENDING' AND DATEDIFF(SECOND, created_at, GETDATE()) >= 600";
+        try (Connection conn = dbContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            return ps.executeUpdate();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return 0;
+        }
+    }
 }

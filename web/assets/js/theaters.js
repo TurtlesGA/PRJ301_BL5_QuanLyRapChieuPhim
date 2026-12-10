@@ -11,6 +11,8 @@
                 addressEn: 'B1 Floor, Vincom Mega Mall Times City, 458 Minh Khai, Hai Ba Trung, Hanoi',
                 fax: '+84 24 3974 9999',
                 hotline: '1900 6017',
+                lat: 20.9951,
+                lng: 105.8679,
                 mapQuery: 'Vincom Mega Mall Times City Hanoi',
                 images: [
                     'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80',
@@ -26,6 +28,8 @@
                 addressEn: 'B2 Floor, Vincom Mega Mall Royal City, 72A Nguyen Trai, Thanh Xuan, Hanoi',
                 fax: '+84 24 6664 2222',
                 hotline: '1900 6017',
+                lat: 21.0031,
+                lng: 105.8156,
                 mapQuery: 'Vincom Mega Mall Royal City Hanoi',
                 images: [
                     'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80',
@@ -40,6 +44,8 @@
                 addressEn: '4th Floor, Aeon Mall Long Bien, 27 Co Linh, Long Bien, Hanoi',
                 fax: '+84 24 3674 8888',
                 hotline: '1900 6017',
+                lat: 21.0269,
+                lng: 105.8994,
                 mapQuery: 'Aeon Mall Long Bien Hanoi',
                 images: [
                     'https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=80',
@@ -56,6 +62,8 @@
                 addressEn: 'B1 Floor, Vincom Center Landmark 81, 772 Dien Bien Phu, Binh Thanh, Ho Chi Minh City',
                 fax: '+84 28 3899 5555',
                 hotline: '1900 6017',
+                lat: 10.7950,
+                lng: 106.7218,
                 mapQuery: 'Landmark 81 Ho Chi Minh City',
                 images: [
                     'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80',
@@ -70,6 +78,8 @@
                 addressEn: '5th Floor, Crescent Mall, 101 Ton Dat Tien, District 7, Ho Chi Minh City',
                 fax: '+84 28 5413 7777',
                 hotline: '1900 6017',
+                lat: 10.7289,
+                lng: 106.7186,
                 mapQuery: 'Crescent Mall District 7 Ho Chi Minh',
                 images: [
                     'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80',
@@ -84,6 +94,8 @@
                 addressEn: '6th Floor, Giga Mall, 240-242 Pham Van Dong, Thu Duc City, Ho Chi Minh City',
                 fax: '+84 28 3726 3333',
                 hotline: '1900 6017',
+                lat: 10.8278,
+                lng: 106.7213,
                 mapQuery: 'Giga Mall Pham Van Dong Thu Duc',
                 images: [
                     'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80',
@@ -100,6 +112,8 @@
                 addressEn: '4th Floor, Vincom Plaza Imperia, 1 Bach Dang, Hong Bang, Hai Phong',
                 fax: '+84 225 388 4444',
                 hotline: '1900 6017',
+                lat: 20.8634,
+                lng: 106.6634,
                 mapQuery: 'Vincom Plaza Imperia Hai Phong',
                 images: [
                     'https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=80',
@@ -114,6 +128,8 @@
                 addressEn: '3rd Floor, Aeon Mall Hai Phong Le Chan, 10 Vo Nguyen Giap, Le Chan, Hai Phong',
                 fax: '+84 225 399 6666',
                 hotline: '1900 6017',
+                lat: 20.8323,
+                lng: 106.6836,
                 mapQuery: 'Aeon Mall Hai Phong Le Chan',
                 images: [
                     'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80',
@@ -237,25 +253,56 @@
         });
 
         const mapModal = document.getElementById('svcMapModal');
-        const mapFrame = document.getElementById('svcMapFrame');
         const mapExternal = document.getElementById('svcMapExternalLink');
+        let leafletMap = null;
+        let leafletMarker = null;
+
+        function renderInteractiveMap(theater) {
+            if (typeof L === 'undefined') return;
+            const lat = theater.lat || 21.0285;
+            const lng = theater.lng || 105.8542;
+            const title = getTheaterName(theater);
+            const addr = getTheaterAddress(theater);
+
+            if (!leafletMap) {
+                leafletMap = L.map('svcMapCanvas', {
+                    center: [lat, lng],
+                    zoom: 16,
+                    dragging: true,
+                    touchZoom: true,
+                    scrollWheelZoom: true,
+                    tap: false
+                });
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(leafletMap);
+                leafletMarker = L.marker([lat, lng]).addTo(leafletMap);
+            } else {
+                leafletMap.setView([lat, lng], 16);
+                leafletMarker.setLatLng([lat, lng]);
+            }
+
+            leafletMarker.bindPopup('<strong>' + title + '</strong><br>' + addr).openPopup();
+            setTimeout(() => {
+                if (leafletMap) leafletMap.invalidateSize();
+            }, 120);
+        }
 
         document.getElementById('svcViewMapBtn').addEventListener('click', () => {
             const q = encodeURIComponent(currentTheater.mapQuery);
             document.getElementById('svcMapModalTitle').textContent = getTheaterName(currentTheater);
-            mapFrame.src = 'https://maps.google.com/maps?q=' + q + '&t=&z=15&ie=UTF8&iwloc=&output=embed';
             mapExternal.href = 'https://www.google.com/maps/search/?api=1&query=' + q;
             mapModal.classList.add('open');
+            renderInteractiveMap(currentTheater);
         });
 
         document.getElementById('svcMapCloseBtn').addEventListener('click', () => {
             mapModal.classList.remove('open');
-            mapFrame.src = '';
         });
         mapModal.addEventListener('click', (e) => {
             if (e.target === mapModal) {
                 mapModal.classList.remove('open');
-                mapFrame.src = '';
             }
         });
 

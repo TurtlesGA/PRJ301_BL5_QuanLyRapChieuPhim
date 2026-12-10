@@ -34,9 +34,14 @@
                                data-i18n-placeholder="auth.identifierPlaceholder">
                     </div>
                     <div class="svc-field">
-                        <input type="password" id="svcLoginPassword" name="password" required
-                               placeholder="Mật khẩu"
-                               data-i18n-placeholder="auth.passwordPlaceholder">
+                        <div class="svc-password-wrap">
+                            <input type="password" id="svcLoginPassword" name="password" required
+                                   placeholder="Mật khẩu"
+                                   data-i18n-placeholder="auth.passwordPlaceholder">
+                            <button type="button" class="svc-password-toggle" aria-label="Toggle password visibility" aria-pressed="false">
+                                <i class="ti ti-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <button type="submit" class="svc-auth-submit" data-i18n="auth.loginBtn">Đăng nhập</button>
                 </form>
@@ -86,12 +91,26 @@
                                data-i18n-placeholder="auth.emailPlaceholder">
                     </div>
                     <div class="svc-field">
-                        <input type="password" name="password" minlength="8" required placeholder="Mật khẩu (≥ 8 ký tự)"
-                               data-i18n-placeholder="auth.minPassPlaceholder">
+                        <input type="tel" name="phone" required placeholder="Số điện thoại (VD: 0901234567)"
+                               data-i18n-placeholder="auth.phonePlaceholder">
                     </div>
                     <div class="svc-field">
-                        <input type="password" name="confirmPassword" minlength="8" required placeholder="Nhập lại mật khẩu"
-                               data-i18n-placeholder="auth.confirmPassPlaceholder">
+                        <div class="svc-password-wrap">
+                            <input type="password" name="password" minlength="6" required placeholder="Mật khẩu (Tối thiểu 6 ký tự)"
+                                   data-i18n-placeholder="auth.minPassPlaceholder">
+                            <button type="button" class="svc-password-toggle" aria-label="Toggle password visibility" aria-pressed="false">
+                                <i class="ti ti-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="svc-field">
+                        <div class="svc-password-wrap">
+                            <input type="password" name="confirmPassword" minlength="6" required placeholder="Nhập lại mật khẩu"
+                                   data-i18n-placeholder="auth.confirmPassPlaceholder">
+                            <button type="button" class="svc-password-toggle" aria-label="Toggle password visibility" aria-pressed="false">
+                                <i class="ti ti-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <button type="submit" class="svc-auth-submit" data-i18n="auth.registerBtn">Đăng ký</button>
                 </form>
@@ -118,7 +137,8 @@
                     <input type="hidden" name="step" value="1">
                     <div class="svc-field">
                         <label data-i18n="auth.emailPlaceholder">Email</label>
-                        <input type="email" name="email" required placeholder="admin@svc.vn / customer@svc.vn">
+                        <input type="email" name="email" required placeholder="Nhập Email Của Bạn"
+                               data-i18n-placeholder="auth.forgotEmailPlaceholder">
                     </div>
                     <button type="submit" class="svc-auth-submit" data-i18n="auth.sendOtpBtn">Nhận Mã OTP</button>
                 </form>
@@ -159,13 +179,23 @@
                     </div>
                     <div class="svc-field">
                         <label data-i18n="auth.newPassLabel">Mật khẩu mới</label>
-                        <input type="password" name="newPassword" minlength="6" required
-                               placeholder="Tối thiểu 6 ký tự" data-i18n-placeholder="auth.newPassPlaceholder">
+                        <div class="svc-password-wrap">
+                            <input type="password" name="newPassword" minlength="6" required
+                                   placeholder="Tối thiểu 6 ký tự" data-i18n-placeholder="auth.newPassPlaceholder">
+                            <button type="button" class="svc-password-toggle" aria-label="Toggle password visibility" aria-pressed="false">
+                                <i class="ti ti-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="svc-field">
                         <label data-i18n="auth.confirmNewPassLabel">Xác nhận mật khẩu mới</label>
-                        <input type="password" name="confirmPassword" minlength="6" required
-                               placeholder="Nhập lại mật khẩu mới" data-i18n-placeholder="auth.confirmNewPassPlaceholder">
+                        <div class="svc-password-wrap">
+                            <input type="password" name="confirmPassword" minlength="6" required
+                                   placeholder="Nhập lại mật khẩu mới" data-i18n-placeholder="auth.confirmNewPassPlaceholder">
+                            <button type="button" class="svc-password-toggle" aria-label="Toggle password visibility" aria-pressed="false">
+                                <i class="ti ti-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <button type="submit" class="svc-auth-submit" data-i18n="auth.resetPassBtn">Đặt Lại Mật Khẩu</button>
                 </form>

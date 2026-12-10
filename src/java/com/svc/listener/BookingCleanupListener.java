@@ -1,6 +1,8 @@
 package com.svc.listener;
 
 import com.svc.dao.BookingDAO;
+import com.svc.dao.ComboOrderDAO;
+import com.svc.dao.SeatLockDAO;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
@@ -21,9 +23,13 @@ public class BookingCleanupListener implements ServletContextListener {
             return t;
         });
         BookingDAO bookingDAO = new BookingDAO();
+        ComboOrderDAO comboOrderDAO = new ComboOrderDAO();
+        SeatLockDAO seatLockDAO = new SeatLockDAO();
         scheduler.scheduleAtFixedRate(() -> {
             try {
                 bookingDAO.expireStalePendingBookings();
+                comboOrderDAO.expireStalePendingOrders();
+                seatLockDAO.deleteExpiredLocks();
             } catch (Exception e) {
                 e.printStackTrace();
             }

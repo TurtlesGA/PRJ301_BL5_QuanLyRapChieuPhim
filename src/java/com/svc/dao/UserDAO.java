@@ -34,11 +34,15 @@ public class UserDAO {
     }
 
     public boolean existsByUsername(String username) {
-        return existsByColumn("username", username);
+        return existsByColumn("username", username, true);
     }
 
     public boolean existsByEmail(String email) {
-        return existsByColumn("email", email);
+        return existsByColumn("email", email, true);
+    }
+
+    public boolean existsByPhone(String phone) {
+        return existsByColumn("phone", phone, false);
     }
 
     public boolean registerCustomer(User user) {
@@ -46,11 +50,15 @@ public class UserDAO {
                 + "VALUES (?, ?, ?, ?, ?, 'CUSTOMER', 1)";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, user.getUsername());
+            String phone = user.getPhone() != null ? user.getPhone().trim() : null;
+            if (phone != null && phone.isEmpty()) {
+                phone = null;
+            }
+            ps.setString(1, user.getUsername() != null ? user.getUsername().trim() : "");
             ps.setString(2, user.getPassword());
-            ps.setNString(3, user.getFullName());
-            ps.setString(4, user.getEmail());
-            ps.setString(5, user.getPhone());
+            ps.setNString(3, user.getFullName() != null ? user.getFullName().trim() : "");
+            ps.setString(4, user.getEmail() != null ? user.getEmail().trim().toLowerCase() : "");
+            ps.setString(5, phone);
             return ps.executeUpdate() > 0;
         } catch (Exception e) {
             e.printStackTrace();
@@ -112,7 +120,7 @@ public class UserDAO {
         if (email == null || email.trim().isEmpty()) {
             return false;
         }
-        String sql = "SELECT 1 FROM Users WHERE email = ? AND user_id <> ?";
+        String sql = "SELECT 1 FROM Users WHERE LOWER(email) = LOWER(?) AND user_id <> ?";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, email.trim());
@@ -126,15 +134,18 @@ public class UserDAO {
         }
     }
 
-    public boolean updateProfile(int userId, String fullName, String email, String phone) {
-        String sql = "UPDATE Users SET full_name = ?, email = ?, phone = ? WHERE user_id = ? AND status = 1";
+    public boolean existsByPhoneExcludingUser(String phone, int excludeUserId) {
+        if (phone == null || phone.trim().isEmpty()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM Users WHERE phone = ? AND user_id <> ?";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setNString(1, fullName.trim());
-            ps.setString(2, email.trim());
-            ps.setString(3, phone.trim());
-            ps.setInt(4, userId);
-            return ps.executeUpdate() > 0;
+            ps.setString(1, phone.trim());
+            ps.setInt(2, excludeUserId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         } catch (Exception e) {
             e.printStackTrace();
             return false;
@@ -171,7 +182,7 @@ public class UserDAO {
         String sql = "UPDATE Users SET email = ? WHERE user_id = ? AND status = 1";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, email.trim());
+            ps.setString(1, email.trim().toLowerCase());
             ps.setInt(2, userId);
             return ps.executeUpdate() > 0;
         } catch (Exception e) {
@@ -193,11 +204,13 @@ public class UserDAO {
         }
     }
 
-    private boolean existsByColumn(String column, String value) {
+    private boolean existsByColumn(String column, String value, boolean caseInsensitive) {
         if (value == null || value.trim().isEmpty()) {
             return false;
         }
-        String sql = "SELECT 1 FROM Users WHERE " + column + " = ?";
+        String sql = caseInsensitive
+                ? "SELECT 1 FROM Users WHERE LOWER(" + column + ") = LOWER(?)"
+                : "SELECT 1 FROM Users WHERE " + column + " = ?";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, value.trim());

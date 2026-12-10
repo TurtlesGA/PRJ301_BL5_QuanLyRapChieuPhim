@@ -1084,6 +1084,46 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     border-color: var(--svc-gold);
 }
 
+.svc-password-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.svc-password-wrap input {
+    padding-right: 42px;
+}
+
+.svc-password-wrap input::-ms-reveal,
+.svc-password-wrap input::-ms-clear {
+    display: none;
+}
+
+.svc-password-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--svc-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    font-size: 1.08rem;
+    transition: color 0.16s ease, background 0.16s ease;
+}
+
+.svc-password-toggle:hover,
+.svc-password-toggle.is-visible {
+    color: var(--svc-gold);
+}
+
 .svc-auth-submit {
     width: 100%;
     height: 44px;
@@ -1103,25 +1143,43 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
 }
 
 .svc-auth-alert {
-    padding: 10px 12px;
+    padding: 8px 12px;
     border-radius: 8px;
-    font-size: 0.84rem;
-    margin-bottom: 14px;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+    margin-bottom: 12px;
     display: none;
 }
 
 .svc-auth-alert.error {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: 38px;
     background: rgba(217, 43, 58, 0.2);
     border: 1px solid rgba(248, 113, 113, 0.45);
     color: #fecaca;
 }
 
 .svc-auth-alert.success {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: 38px;
     background: rgba(16, 185, 129, 0.2);
     border: 1px solid rgba(52, 211, 153, 0.45);
     color: #a7f3d0;
+}
+
+.svc-auth-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.svc-auth-link:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
 }
 
 .svc-otp-notice {
@@ -3184,10 +3242,6 @@ img, video, iframe {
     .svc-theater-actions .svc-btn-red {
         width: 100%;
         min-height: 44px;
-    }
-
-    .svc-auth-visual {
-        display: none;
     }
 
     .svc-auth-dialog {
@@ -5840,4 +5894,316 @@ img, video, iframe {
     padding: 0 4px;
     user-select: none;
     font-weight: 700;
+}
+
+/* Mobile Transaction Cards & Shopee-style Mobile Account Tabs */
+.svc-tx-mobile-list {
+    display: none;
+}
+
+.svc-map-canvas {
+    width: 100%;
+    height: 460px;
+    background: #0f172a;
+    z-index: 1;
+    touch-action: none;
+}
+
+.svc-watchlist-grid {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.svc-tx-card {
+    background: #141927;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.svc-tx-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.svc-tx-card-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: #f8fafc;
+    min-width: 0;
+}
+
+.svc-tx-card-id i {
+    color: var(--svc-gold);
+    font-size: 1rem;
+}
+
+.svc-tx-card-status {
+    flex-shrink: 0;
+}
+
+.svc-tx-card-body {
+    padding: 12px;
+}
+
+.svc-tx-card-title {
+    margin: 0 0 6px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.35;
+}
+
+.svc-tx-card-meta {
+    font-size: 0.78rem;
+    color: var(--svc-muted);
+    line-height: 1.45;
+}
+
+.svc-tx-card-seats {
+    color: #e5e7eb;
+    margin-top: 2px;
+}
+
+.svc-tx-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+}
+
+.svc-tx-card-date {
+    font-size: 0.76rem;
+    color: var(--svc-muted);
+}
+
+.svc-tx-card-price {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--svc-gold);
+}
+
+.svc-tx-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 12px 12px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .svc-info-article {
+        padding: 18px 14px;
+    }
+
+    .svc-tx-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 4px;
+        margin: 0 -14px 16px;
+        padding: 0 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .svc-tx-filters::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    .svc-tx-filter-btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+        border: none;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        padding: 10px 14px;
+        font-size: 0.86rem;
+        color: #9ca3af;
+    }
+
+    .svc-tx-filter-btn.active {
+        background: transparent;
+        color: var(--svc-gold);
+        border-bottom-color: var(--svc-gold);
+    }
+
+    .svc-info-article .svc-tx-table-wrap {
+        display: none;
+    }
+
+    .svc-tx-mobile-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .svc-ticket-card-head,
+    .svc-ticket-card-body,
+    .svc-ticket-card-foot {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .svc-watchlist-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    /* Theaters Page Mobile */
+    .svc-cinema-selector-box {
+        padding: 18px 14px;
+        margin-top: 8px;
+        outline-width: 3px;
+    }
+
+    .svc-cinema-panel-title {
+        font-size: 1.55rem;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+    }
+
+    .svc-cinema-selector-box .svc-city-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+    }
+
+    .svc-cinema-selector-box .svc-city-btn {
+        width: 100%;
+        padding: 8px 6px;
+        font-size: 0.82rem;
+        min-height: 40px;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .svc-branch-list {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .svc-branch-btn {
+        width: 100%;
+        text-align: center;
+        padding: 10px 14px;
+        font-size: 0.88rem;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 8px;
+    }
+
+    .svc-branch-btn.active {
+        border-color: var(--svc-crimson);
+    }
+
+    .svc-theater-showcase {
+        height: auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #svcTheaterSlides {
+        position: relative;
+        width: 100%;
+        height: 220px;
+    }
+
+    .svc-theater-showcase .svc-hero-arrow {
+        top: 110px;
+        width: 34px;
+        height: 34px;
+    }
+
+    .svc-theater-overlay {
+        position: static;
+        background: #141824;
+        padding: 16px 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .svc-theater-details p {
+        font-size: 0.86rem;
+        line-height: 1.45;
+    }
+
+    .svc-theater-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .svc-theater-actions .svc-btn-red {
+        min-height: 40px;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+    }
+
+    #svcTheaterName {
+        font-size: 1.1rem !important;
+        margin-bottom: 14px !important;
+    }
+
+    .svc-map-canvas {
+        height: 62vh;
+        max-height: 420px;
+    }
+
+    .svc-map-header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 4px 10px;
+        padding: 12px 14px;
+    }
+
+    #svcMapModalTitle {
+        grid-column: 1;
+        grid-row: 1;
+        font-size: 0.96rem;
+        line-height: 1.3;
+    }
+
+    .svc-map-header > div {
+        display: contents !important;
+    }
+
+    #svcMapExternalLink {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: 0.8rem !important;
+        white-space: nowrap;
+        justify-self: start;
+    }
+
+    #svcMapCloseBtn {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        width: 34px;
+        height: 34px;
+    }
+}
+
+.svc-btn-submitting {
+    opacity: 0.65 !important;
+    pointer-events: none !important;
+    cursor: wait !important;
 }

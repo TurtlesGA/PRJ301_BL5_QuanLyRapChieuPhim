@@ -19,11 +19,69 @@
         el.textContent = message;
     }
 
+    function resetPasswordToggles() {
+        document.querySelectorAll('.svc-password-wrap').forEach(wrap => {
+            const input = wrap.querySelector('input');
+            const toggle = wrap.querySelector('.svc-password-toggle');
+            if (input) input.type = 'password';
+            if (toggle) {
+                toggle.classList.remove('is-visible');
+                toggle.setAttribute('aria-pressed', 'false');
+                const icon = toggle.querySelector('i');
+                if (icon) {
+                    icon.classList.remove('ti-eye-off');
+                    icon.classList.add('ti-eye');
+                }
+            }
+        });
+    }
+
+    let loginLockUntil = 0;
+    let loginLockTimer = null;
+
+    function setLoginSubmitDisabled(disabled) {
+        const submitBtn = document.querySelector('#svcLoginForm button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = disabled;
+        document.querySelectorAll('.svc-auth-pane[data-pane="login"] [data-switch-pane]').forEach(btn => {
+            btn.disabled = disabled;
+        });
+    }
+
+    function renderLoginLockout() {
+        const remaining = Math.ceil((loginLockUntil - Date.now()) / 1000);
+        if (remaining <= 0) {
+            loginLockUntil = 0;
+            if (loginLockTimer) {
+                clearInterval(loginLockTimer);
+                loginLockTimer = null;
+            }
+            setLoginSubmitDisabled(false);
+            showAlert('svcLoginAlert', '', '');
+            return;
+        }
+        setLoginSubmitDisabled(true);
+        showAlert('svcLoginAlert', 'Nh\u1eadp sai qu\u00e1 nhi\u1ec1u l\u1ea7n. Th\u1eed l\u1ea1i sau ' + remaining + 's!', 'error');
+    }
+
+    function startLoginLockout(seconds) {
+        const secs = Math.max(1, Number(seconds) || 60);
+        loginLockUntil = Date.now() + secs * 1000;
+        if (loginLockTimer) {
+            clearInterval(loginLockTimer);
+        }
+        renderLoginLockout();
+        loginLockTimer = setInterval(renderLoginLockout, 1000);
+    }
+
     function switchPane(paneName) {
         document.querySelectorAll('.svc-auth-pane').forEach(p => {
             p.style.display = p.getAttribute('data-pane') === paneName ? 'block' : 'none';
         });
         ['svcLoginAlert', 'svcRegisterAlert', 'svcForgotAlert', 'svcForgotAlert2'].forEach(id => showAlert(id, '', ''));
+        if (paneName === 'login' && Date.now() < loginLockUntil) {
+            renderLoginLockout();
+        }
+        resetPasswordToggles();
     }
 
     function openAuthModal(paneName) {
@@ -36,6 +94,7 @@
     function closeAuthModal() {
         const modal = getModal();
         if (modal) modal.classList.remove('open');
+        resetPasswordToggles();
     }
 
     async function postForm(url, formData) {
@@ -49,6 +108,25 @@
             body: body.toString()
         });
         return res.json();
+    }
+
+    function setupPasswordToggles() {
+        document.querySelectorAll('.svc-password-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const wrap = btn.closest('.svc-password-wrap');
+                const input = wrap ? wrap.querySelector('input') : null;
+                if (!input) return;
+                const willShow = input.type === 'password';
+                input.type = willShow ? 'text' : 'password';
+                btn.classList.toggle('is-visible', willShow);
+                btn.setAttribute('aria-pressed', willShow ? 'true' : 'false');
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('ti-eye', !willShow);
+                    icon.classList.toggle('ti-eye-off', willShow);
+                }
+            });
+        });
     }
 
     function setupDemoButtons() {
@@ -69,18 +147,39 @@
         if (loginForm) {
             loginForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (Date.now() < loginLockUntil) {
+                    renderLoginLockout();
+                    return;
+                }
+                if (loginForm.dataset.svcBusy === 'true') return;
+                loginForm.dataset.svcBusy = 'true';
+                const submitBtn = loginForm.querySelector('button[type="submit"]');
+                if (submitBtn) submitBtn.disabled = true;
                 try {
                     const data = await postForm('/auth/login', new FormData(loginForm));
                     if (data.success) {
+                        loginLockUntil = 0;
+                        if (loginLockTimer) {
+                            clearInterval(loginLockTimer);
+                            loginLockTimer = null;
+                        }
+                        setLoginSubmitDisabled(false);
                         showAlert('svcLoginAlert', data.message, 'success');
                         const nextUrl = new URL(window.location.href);
                         nextUrl.searchParams.delete('openLogin');
                         setTimeout(() => { window.location.href = nextUrl.toString(); }, 450);
+                    } else if (data.retryAfter && data.retryAfter > 0) {
+                        startLoginLockout(data.retryAfter);
                     } else {
                         showAlert('svcLoginAlert', data.message, 'error');
                     }
                 } catch (err) {
                     showAlert('svcLoginAlert', 'L\u1ed7i k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7.', 'error');
+                } finally {
+                    delete loginForm.dataset.svcBusy;
+                    if (submitBtn && Date.now() >= loginLockUntil) {
+                        submitBtn.disabled = false;
+                    }
                 }
             });
         }
@@ -89,6 +188,10 @@
         if (regForm) {
             regForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (regForm.dataset.svcBusy === 'true') return;
+                regForm.dataset.svcBusy = 'true';
+                const submitBtn = regForm.querySelector('button[type="submit"]');
+                if (submitBtn) submitBtn.disabled = true;
                 try {
                     const data = await postForm('/auth/register', new FormData(regForm));
                     if (data.success) {
@@ -100,6 +203,9 @@
                     }
                 } catch (err) {
                     showAlert('svcRegisterAlert', 'L\u1ed7i k\u1ebft n\u1ed1i m\u00e1y ch\u1ee7.', 'error');
+                } finally {
+                    delete regForm.dataset.svcBusy;
+                    if (submitBtn) submitBtn.disabled = false;
                 }
             });
         }
@@ -282,6 +388,7 @@
             });
         }
 
+        setupPasswordToggles();
         setupDemoButtons();
         setupForms();
         setupUserDropdown();

@@ -2,7 +2,7 @@
     'use strict';
 
     const STORAGE_KEY = 'svc_lang';
-    const DICT_CACHE_PREFIX = 'svc_i18n_v23_';
+    const DICT_CACHE_PREFIX = 'svc_i18n_v25_';
     let currentLang = 'vi';
     const dictionaries = {};
 
@@ -27,7 +27,7 @@
 
     async function loadDict(lang) {
         if (dictionaries[lang]) return dictionaries[lang];
-        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=23';
+        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=25';
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error('HTTP ' + res.status);

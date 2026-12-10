@@ -214,8 +214,8 @@ public class AccountController extends HttpServlet {
     private void handleChangeEmail(HttpServletRequest request, HttpServletResponse response,
             HttpSession session, User sessionUser) throws IOException {
         String currentEmail = trimOrEmpty(request.getParameter("currentEmail"));
-        String newEmail = trimOrEmpty(request.getParameter("newEmail"));
-        String confirmEmail = trimOrEmpty(request.getParameter("confirmEmail"));
+        String newEmail = trimOrEmpty(request.getParameter("newEmail")).toLowerCase();
+        String confirmEmail = trimOrEmpty(request.getParameter("confirmEmail")).toLowerCase();
 
         if (currentEmail.isEmpty() || newEmail.isEmpty() || confirmEmail.isEmpty()) {
             JsonUtil.writeJson(response, 400,
@@ -267,9 +267,9 @@ public class AccountController extends HttpServlet {
 
     private void handleChangePhone(HttpServletRequest request, HttpServletResponse response,
             HttpSession session, User sessionUser) throws IOException {
-        String currentPhone = trimOrEmpty(request.getParameter("currentPhone"));
-        String newPhone = trimOrEmpty(request.getParameter("newPhone"));
-        String confirmPhone = trimOrEmpty(request.getParameter("confirmPhone"));
+        String currentPhone = trimOrEmpty(request.getParameter("currentPhone")).replaceAll("[\\s.\\-]", "");
+        String newPhone = trimOrEmpty(request.getParameter("newPhone")).replaceAll("[\\s.\\-]", "");
+        String confirmPhone = trimOrEmpty(request.getParameter("confirmPhone")).replaceAll("[\\s.\\-]", "");
 
         if (currentPhone.isEmpty() || newPhone.isEmpty() || confirmPhone.isEmpty()) {
             JsonUtil.writeJson(response, 400,
@@ -278,7 +278,7 @@ public class AccountController extends HttpServlet {
         }
 
         User dbUser = userDAO.getUserById(sessionUser.getUserId());
-        String existingPhone = dbUser != null && dbUser.getPhone() != null ? dbUser.getPhone().trim() : "";
+        String existingPhone = dbUser != null && dbUser.getPhone() != null ? dbUser.getPhone().trim().replaceAll("[\\s.\\-]", "") : "";
         if (!existingPhone.isEmpty() && !existingPhone.equals(currentPhone)) {
             JsonUtil.writeJson(response, 400,
                     "{\"success\":false,\"message\":\"Số điện thoại hiện tại không chính xác!\"}");
@@ -297,6 +297,11 @@ public class AccountController extends HttpServlet {
         if (!newPhone.equals(confirmPhone)) {
             JsonUtil.writeJson(response, 400,
                     "{\"success\":false,\"message\":\"Xác nhận số điện thoại mới không khớp!\"}");
+            return;
+        }
+        if (userDAO.existsByPhoneExcludingUser(newPhone, sessionUser.getUserId())) {
+            JsonUtil.writeJson(response, 409,
+                    "{\"success\":false,\"message\":\"Số điện thoại này đã được tài khoản khác sử dụng!\"}");
             return;
         }
 

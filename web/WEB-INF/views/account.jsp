@@ -261,7 +261,7 @@
                                 </div>
                             </c:when>
                             <c:otherwise>
-                                <div class="svc-movie-grid" style="grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));">
+                                <div class="svc-movie-grid svc-watchlist-grid">
                                     <c:forEach var="wm" items="${watchlistMovies}">
                                         <article class="svc-movie-card">
                                             <div class="svc-poster-wrap">
@@ -409,6 +409,93 @@
                                             </c:forEach>
                                         </tbody>
                                     </table>
+                                </div>
+
+                                <div class="svc-tx-mobile-list">
+                                    <c:forEach var="tx" items="${transactions}">
+                                        <article class="svc-tx-card" data-tx-cat="${tx.category}">
+                                            <div class="svc-tx-card-head">
+                                                <div class="svc-tx-card-id">
+                                                    <i class="ti ${tx.category == 'FNB' ? 'ti-cup' : 'ti-ticket'}"></i>
+                                                    <strong>#<c:out value="${tx.bookingCode}"/></strong>
+                                                    <span class="svc-tx-cat-badge"><c:out value="${tx.category}"/></span>
+                                                </div>
+                                                <div class="svc-tx-card-status">
+                                                    <c:choose>
+                                                        <c:when test="${tx.paymentStatus == 'PAID'}">
+                                                            <span class="svc-tx-status svc-tx-status--paid" data-i18n="account.statusPaid">Thành công</span>
+                                                        </c:when>
+                                                        <c:when test="${tx.paymentStatus == 'CANCELLED'}">
+                                                            <span class="svc-tx-status svc-tx-status--cancelled" data-i18n="account.statusCancelled">Đã hủy</span>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <span class="svc-tx-status svc-tx-status--pending">
+                                                                <span data-i18n="account.statusPending">Chờ thanh toán</span>
+                                                                <span class="svc-ticket-timer" data-pending-expires="${tx.expiresAtMs}">--:--</span>
+                                                            </span>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                </div>
+                                            </div>
+
+                                            <div class="svc-tx-card-body">
+                                                <h3 class="svc-tx-card-title svc-movie-title"
+                                                    data-title-vi="<c:out value='${tx.itemTitle}'/>"
+                                                    data-title-en="<c:out value='${tx.itemEnTitle}'/>"><c:out value="${tx.itemTitle}"/></h3>
+                                                <c:if test="${not empty tx.roomName}">
+                                                    <div class="svc-tx-card-meta">
+                                                        <span class="svc-room-name"><c:out value="${tx.roomName}"/></span>
+                                                        <c:if test="${not empty tx.showDate}">
+                                                            · <c:out value="${tx.formattedStartTime}"/> - <fmt:formatDate value="${tx.showDate}" pattern="dd/MM/yyyy"/>
+                                                        </c:if>
+                                                    </div>
+                                                </c:if>
+                                                <c:if test="${not empty tx.seatLabels}">
+                                                    <div class="svc-tx-card-meta svc-tx-card-seats">
+                                                        <span data-i18n="${tx.seatLabels.contains(',') ? 'tickets.seatsPrefix' : 'tickets.seatPrefix'}">Ghế:</span>
+                                                        <strong><c:out value="${tx.seatLabels}"/></strong>
+                                                        <c:if test="${not empty tx.paymentMethod}"> · <c:out value="${tx.paymentMethod}"/></c:if>
+                                                    </div>
+                                                </c:if>
+                                            </div>
+
+                                            <div class="svc-tx-card-foot">
+                                                <span class="svc-tx-card-date"><fmt:formatDate value="${tx.bookingTime}" pattern="HH:mm - dd/MM/yyyy"/></span>
+                                                <strong class="svc-tx-card-price">
+                                                    <fmt:formatNumber value="${tx.totalAmount}" type="number" groupingUsed="true"/>đ
+                                                </strong>
+                                            </div>
+
+                                            <c:if test="${(tx.paymentStatus == 'PAID' and tx.bookingCode.startsWith('FNB')) or tx.paymentStatus == 'PENDING'}">
+                                                <div class="svc-tx-card-actions">
+                                                    <c:choose>
+                                                        <c:when test="${tx.paymentStatus == 'PAID' and tx.bookingCode.startsWith('FNB')}">
+                                                            <a href="${pageContext.request.contextPath}/combos/pdf?code=${tx.bookingCode}"
+                                                               target="_blank" class="svc-tx-pdf-link" data-i18n="combos.pdfLinkShort">Tải phiếu PDF</a>
+                                                        </c:when>
+                                                        <c:when test="${tx.paymentStatus == 'PENDING'}">
+                                                            <c:choose>
+                                                                <c:when test="${tx.bookingCode.startsWith('FNB')}">
+                                                                    <form action="${pageContext.request.contextPath}/combos/cancel" method="post"
+                                                                          class="svc-cancel-ticket-form" data-booking-code="<c:out value='${tx.bookingCode}'/>">
+                                                                        <input type="hidden" name="orderCode" value="<c:out value='${tx.bookingCode}'/>">
+                                                                        <input type="hidden" name="redirect" value="transactions">
+                                                                        <button type="submit" class="svc-tx-cancel-link" data-i18n="combos.cancelOrderBtn">Hủy Đơn</button>
+                                                                    </form>
+                                                                    <a href="${pageContext.request.contextPath}/combos/qr?code=${tx.bookingCode}"
+                                                                       class="svc-tx-pay-link" data-i18n="tickets.payNowLink">Thanh toán ngay</a>
+                                                                </c:when>
+                                                                <c:otherwise>
+                                                                    <a href="${pageContext.request.contextPath}/booking/qr?code=${tx.bookingCode}"
+                                                                       class="svc-tx-pay-link" data-i18n="tickets.payNowLink">Thanh toán ngay</a>
+                                                                </c:otherwise>
+                                                            </c:choose>
+                                                        </c:when>
+                                                    </c:choose>
+                                                </div>
+                                            </c:if>
+                                        </article>
+                                    </c:forEach>
                                 </div>
 
                                 <c:if test="${txTotalPages > 1}">
@@ -704,4 +791,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="${pageContext.request.contextPath}/assets/js/account.js?v=9"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.innerWidth <= 768) {
+            document.querySelectorAll('.svc-info-nav-link.active, .svc-tx-filter-btn.active').forEach(function (el) {
+                el.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+            });
+        }
+    });
+</script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

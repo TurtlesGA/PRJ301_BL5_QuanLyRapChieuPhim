@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <main class="svc-section" style="padding-top: 24px;">
     <div class="svc-container">
@@ -74,9 +75,7 @@
                 </button>
             </div>
         </div>
-        <iframe id="svcMapFrame" title="SVC Theater Location"
-                style="width: 100%; height: 480px; border: 0; display: block;"
-                loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div id="svcMapCanvas" class="svc-map-canvas" role="region" aria-label="SVC Theater Map"></div>
     </div>
 </div>
 
@@ -99,5 +98,6 @@
     </div>
 </div>
 
-<script src="${pageContext.request.contextPath}/assets/js/theaters.js?v=10"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/theaters.js?v=11"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>
