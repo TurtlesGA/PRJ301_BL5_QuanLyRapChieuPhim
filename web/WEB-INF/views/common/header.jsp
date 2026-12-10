@@ -150,6 +150,10 @@
                                     <i class="ti ti-users"></i>
                                     <span>Quản Lý Người Dùng</span>
                                 </a>
+                                <a href="${pageContext.request.contextPath}/admin/bookings" class="svc-user-nav-link">
+                                    <i class="ti ti-ticket"></i>
+                                    <span>Quản Lý Đơn Vé</span>
+                                </a>
                             </c:if>
                             <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
                                 <i class="ti ti-logout"></i>
@@ -299,6 +303,10 @@
                         <a href="${pageContext.request.contextPath}/admin/users" class="svc-mobile-link">
                             <i class="ti ti-users"></i>
                             <span>Quản Lý Người Dùng</span>
+                        </a>
+                        <a href="${pageContext.request.contextPath}/admin/bookings" class="svc-mobile-link">
+                            <i class="ti ti-ticket"></i>
+                            <span>Quản Lý Đơn Vé</span>
                         </a>
                     </c:if>
                     <button type="button" class="svc-logout-btn svc-mobile-logout-btn" id="svcMobileLogoutBtn">
