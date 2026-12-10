@@ -153,19 +153,24 @@
                                         <a href="${pageContext.request.contextPath}/admin/bookings" class="svc-user-nav-link">
                                             <i class="ti ti-ticket"></i>
                                             <span>Quản Lý Đơn Vé</span>
-                                            <a href="${pageContext.request.contextPath}/admin/rooms" class="svc-user-nav-link">
-                                                <i class="ti ti-armchair"></i>
-                                                <span>Quản Lý Phòng Chiếu</span>
-                                            </a>
-                                            <a href="${pageContext.request.contextPath}/admin/showtimes" class="svc-user-nav-link">
-                                                <i class="ti ti-calendar-event"></i>
-                                                <span>Quản Lý Suất Chiếu</span>
-                                            </a>
-                                        </c:if>
-                                        <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
-                                            <i class="ti ti-logout"></i>
-                                            <span data-i18n="nav.logout">Đăng xuất</span>
-                                        </button>
+                                        </a>
+                                        <a href="${pageContext.request.contextPath}/admin/rooms" class="svc-user-nav-link">
+                                            <i class="ti ti-armchair"></i>
+                                            <span>Quản Lý Phòng Chiếu</span>
+                                        </a>
+                                        <a href="${pageContext.request.contextPath}/admin/showtimes" class="svc-user-nav-link">
+                                            <i class="ti ti-calendar-event"></i>
+                                            <span>Quản Lý Suất Chiếu</span>
+                                        </a>
+                                        <a href="${pageContext.request.contextPath}/admin/settings" class="svc-user-nav-link">
+                                            <i class="ti ti-settings"></i>
+                                            <span>Cài Đặt Hệ Thống</span>
+                                        </a>
+                                    </c:if>
+                                    <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
+                                        <i class="ti ti-logout"></i>
+                                        <span data-i18n="nav.logout">Đăng xuất</span>
+                                    </button>
                                 </div>
                             </div>
                         </c:when>
@@ -322,6 +327,10 @@
                                 <a href="${pageContext.request.contextPath}/admin/showtimes" class="svc-mobile-link">
                                     <i class="ti ti-calendar-event"></i>
                                     <span>Quản Lý Suất Chiếu</span>
+                                </a>
+                                <a href="${pageContext.request.contextPath}/admin/settings" class="svc-mobile-link">
+                                    <i class="ti ti-settings"></i>
+                                    <span>Cài Đặt Hệ Thống</span>
                                 </a>
                             </c:if>
                             <button type="button" class="svc-logout-btn svc-mobile-logout-btn" id="svcMobileLogoutBtn">
