@@ -141,6 +141,12 @@
                                 <i class="ti ti-receipt"></i>
                                 <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
                             </a>
+                            <c:if test="${sessionScope.currentUser.role == 'ADMIN'}">
+                                <a href="${pageContext.request.contextPath}/admin/users" class="svc-user-nav-link">
+                                    <i class="ti ti-users"></i>
+                                    <span>Quản Lý Người Dùng</span>
+                                </a>
+                            </c:if>
                             <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
                                 <i class="ti ti-logout"></i>
                                 <span data-i18n="nav.logout">Đăng xuất</span>
@@ -281,6 +287,12 @@
                         <i class="ti ti-receipt"></i>
                         <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
                     </a>
+                    <c:if test="${sessionScope.currentUser.role == 'ADMIN'}">
+                        <a href="${pageContext.request.contextPath}/admin/users" class="svc-mobile-link">
+                            <i class="ti ti-users"></i>
+                            <span>Quản Lý Người Dùng</span>
+                        </a>
+                    </c:if>
                     <button type="button" class="svc-logout-btn svc-mobile-logout-btn" id="svcMobileLogoutBtn">
                         <i class="ti ti-logout"></i>
                         <span data-i18n="nav.logout">Đăng xuất</span>
