@@ -35,6 +35,9 @@ public class SeatLockDAO {
         String lockedSql = "SELECT COUNT(*) FROM SeatLocks "
                 + "WHERE showtime_id = ? AND user_id <> ? AND expires_at > GETDATE() "
                 + "AND seat_id IN (" + placeholders + ")";
+        String inactiveSql = "SELECT COUNT(*) FROM Seats "
+                + "WHERE seat_id IN (" + placeholders + ") "
+                + "AND (ISNULL(status, 1) = 0 OR seat_type = 'HIDDEN')";
         String clearOwnSql = "DELETE FROM SeatLocks WHERE showtime_id = ? AND user_id = ?";
         String insertSql = "INSERT INTO SeatLocks (showtime_id, seat_id, user_id, expires_at) "
                 + "VALUES (?, ?, ?, DATEADD(SECOND, ?, GETDATE()))";
@@ -66,6 +69,18 @@ public class SeatLockDAO {
                         psLocked.setInt(i + 3, seatIds.get(i));
                     }
                     try (ResultSet rs = psLocked.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return -1L;
+                        }
+                    }
+                }
+
+                try (PreparedStatement psInactive = conn.prepareStatement(inactiveSql)) {
+                    for (int i = 0; i < seatIds.size(); i++) {
+                        psInactive.setInt(i + 1, seatIds.get(i));
+                    }
+                    try (ResultSet rs = psInactive.executeQuery()) {
                         if (rs.next() && rs.getInt(1) > 0) {
                             conn.rollback();
                             return -1L;

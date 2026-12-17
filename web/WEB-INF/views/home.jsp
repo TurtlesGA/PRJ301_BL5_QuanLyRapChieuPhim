@@ -4,13 +4,15 @@
 <jsp:include page="/WEB-INF/views/common/header.jsp"/>
 
 <main>
-    <!-- HERO CAROUSEL (Image 1 Style with Left/Right Shadow Arrows) -->
-    <section class="svc-hero" id="svcHeroCarousel">
-        <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
-            <div class="svc-hero-slide ${loop.first ? 'active' : ''}">
-                <div class="svc-hero-bg" style="background-image: url('${movie.backdropUrl}');"></div>
-                <div class="svc-hero-scrim"></div>
-                <div class="svc-container svc-hero-content">
+    <!-- HERO CAROUSEL (Framed White Border + Progress Bar + Vertical Poster Dock) -->
+    <div class="svc-hero-shell" id="svcHeroShell">
+        <section class="svc-hero" id="svcHeroCarousel">
+            <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+                <c:set var="heroBg" value="${not empty movie.backdropUrl ? movie.backdropUrl : movie.posterUrl}"/>
+                <div class="svc-hero-slide ${loop.first ? 'active' : ''}">
+                    <div class="svc-hero-bg" style="background-image: url('${heroBg}');"></div>
+                    <div class="svc-hero-scrim"></div>
+                    <div class="svc-container svc-hero-content">
                     <div class="svc-hero-eyebrow" data-i18n="home.heroEyebrow">STARLIGHT VIEW CINEMA</div>
                     <h1 class="svc-hero-title svc-movie-title"
                         data-title-vi="<c:out value='${movie.title}'/>"
@@ -67,12 +69,29 @@
             <i class="ti ti-chevron-right"></i>
         </button>
 
-        <div class="svc-hero-dots">
-            <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
-                <button type="button" class="svc-hero-dot ${loop.first ? 'active' : ''}" aria-label="Slide ${loop.index + 1}"></button>
-            </c:forEach>
+        <div class="svc-hero-progress" aria-hidden="true">
+            <div class="svc-hero-progress-bar" id="svcHeroProgressBar"></div>
         </div>
     </section>
+
+    <c:if test="${not empty heroMovies}">
+        <div class="svc-hero-thumb-dock" id="svcHeroThumbDock">
+            <div class="svc-hero-thumbs" id="svcHeroThumbs">
+                <c:forEach var="movie" items="${heroMovies}" varStatus="loop">
+                    <button type="button"
+                            class="svc-hero-thumb ${loop.first ? 'active' : ''}"
+                            data-slide-index="${loop.index}"
+                            aria-label="<c:out value='${movie.title}'/>">
+                        <img src="<c:out value='${not empty movie.posterUrl ? movie.posterUrl : movie.backdropUrl}'/>"
+                             alt="<c:out value='${movie.title}'/>"
+                             loading="lazy"
+                             draggable="false">
+                    </button>
+                </c:forEach>
+            </div>
+        </div>
+    </c:if>
+    </div>
 
     <!-- MOBILE COVERFLOW POSTER HERO (<= 768px) -->
     <section class="svc-mobile-hero" id="svcMobileHero" aria-label="Featured Movies">
@@ -274,5 +293,5 @@
 
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/home.js?v=2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/home.js?v=4"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

@@ -17,18 +17,65 @@
 
     function setupShowtimeTabs() {
         const tabBar = document.getElementById('svcDateTabs');
-        if (!tabBar) return;
-
-        const tabs = tabBar.querySelectorAll('.svc-date-tab');
         const panels = document.querySelectorAll('.svc-showtime-day-panel');
 
-        tabs.forEach(tab => {
-            tab.addEventListener('click', () => {
-                const idx = tab.getAttribute('data-date-idx');
-                tabs.forEach(tb => tb.classList.toggle('active', tb === tab));
-                panels.forEach(p => p.classList.toggle('active', p.getAttribute('data-date-panel') === idx));
+        if (tabBar) {
+            const tabs = tabBar.querySelectorAll('.svc-date-tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const idx = tab.getAttribute('data-date-idx');
+                    tabs.forEach(tb => tb.classList.toggle('active', tb === tab));
+                    panels.forEach(p => p.classList.toggle('active', p.getAttribute('data-date-panel') === idx));
+                });
+            });
+        }
+
+        function showMaintenanceAlert(reason) {
+            const isEn = document.documentElement.getAttribute('data-svc-lang') === 'en';
+            let title = isEn ? 'Temporarily Unavailable' : 'T\u1ea1m ng\u01b0ng m\u1edf b\u00e1n';
+            let text;
+            if (reason === 'expired') {
+                title = isEn ? 'Showtime Ended' : 'H\u1ebft gi\u1edd chi\u1ebfu';
+                text = isEn
+                    ? 'This showtime has already ended. Please choose another showtime.'
+                    : 'Su\u1ea5t chi\u1ebfu n\u00e0y \u0111\u00e3 h\u1ebft gi\u1edd chi\u1ebfu / ng\u1eebng b\u00e1n v\u00e9. Vui l\u00f2ng ch\u1ecdn su\u1ea5t chi\u1ebfu kh\u00e1c!';
+            } else if (reason === 'room') {
+                text = isEn
+                    ? 'This screening room is currently under maintenance. Please choose another showtime.'
+                    : 'Ph\u00f2ng chi\u1ebfu n\u00e0y hi\u1ec7n \u0111ang t\u1ea1m ng\u01b0ng \u0111\u1ec3 b\u1ea3o tr\u00ec. Vui l\u00f2ng ch\u1ecdn su\u1ea5t chi\u1ebfu kh\u00e1c!';
+            } else {
+                text = isEn
+                    ? 'This showtime is temporarily paused for maintenance. Please choose another showtime.'
+                    : 'Su\u1ea5t chi\u1ebfu n\u00e0y hi\u1ec7n \u0111ang t\u1ea1m ng\u01b0ng m\u1edf b\u00e1n / b\u1ea3o tr\u00ec. Vui l\u00f2ng ch\u1ecdn su\u1ea5t chi\u1ebfu kh\u00e1c!';
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: title,
+                    text: text,
+                    confirmButtonColor: '#f59e0b',
+                    background: '#141824',
+                    color: '#f8fafc'
+                });
+            } else {
+                alert(text);
+            }
+        }
+
+        document.querySelectorAll('.svc-showtime-card--paused').forEach(btn => {
+            btn.addEventListener('click', () => {
+                showMaintenanceAlert(btn.getAttribute('data-paused-reason') || 'showtime');
             });
         });
+
+        try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.get('notice') === 'maintenance') {
+                showMaintenanceAlert('showtime');
+                url.searchParams.delete('notice');
+                window.history.replaceState({}, '', url.toString());
+            }
+        } catch (e) {}
     }
 
     function startCountdown(clockEl, initialSeconds, onExpire) {
@@ -157,14 +204,21 @@
 
         const audienceSelect = document.getElementById('svcAudienceSelect');
         const audienceInput = document.getElementById('svcAudienceInput');
+        const minPriceNote = document.getElementById('svcMinPriceNote');
         const baseAdj = Number(matrix.getAttribute('data-base-adj') || 0);
-        const u22Adj = Number(matrix.getAttribute('data-u22-adj') || 0);
+        const MIN_TICKET_PRICE = 45000;
+
+        function computeRawDynamicPrice(btn) {
+            const rawSeatPrice = Number(btn.getAttribute('data-price') || 0);
+            const opt = audienceSelect && audienceSelect.selectedIndex >= 0
+                ? audienceSelect.options[audienceSelect.selectedIndex]
+                : null;
+            const audAdj = opt ? Number(opt.getAttribute('data-adj') || 0) : 0;
+            return rawSeatPrice + baseAdj + audAdj;
+        }
 
         function computeDynamicPrice(btn) {
-            const rawSeatPrice = Number(btn.getAttribute('data-price') || 0);
-            const isU22 = audienceSelect && audienceSelect.value === 'U22_STUDENT';
-            const finalPrice = rawSeatPrice + baseAdj + (isU22 ? u22Adj : 0);
-            return Math.max(30000, finalPrice);
+            return Math.max(MIN_TICKET_PRICE, computeRawDynamicPrice(btn));
         }
 
         function refreshSummary() {
@@ -172,9 +226,13 @@
             const labels = selectedBtns.map(b => b.getAttribute('data-label'));
             const ids = selectedBtns.map(b => b.getAttribute('data-seat-id'));
             const total = selectedBtns.reduce((sum, b) => sum + computeDynamicPrice(b), 0);
+            const hitFloor = selectedBtns.some(b => computeRawDynamicPrice(b) < MIN_TICKET_PRICE);
 
             if (audienceInput && audienceSelect) {
                 audienceInput.value = audienceSelect.value;
+            }
+            if (minPriceNote) {
+                minPriceNote.style.display = hitFloor ? 'block' : 'none';
             }
             selectedIdsInput.value = ids.join(',');
             selectedTextEl.textContent = labels.length ? labels.join(', ') : '--';

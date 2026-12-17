@@ -8,7 +8,7 @@
         <section class="svc-cinema-selector-box">
             <h1 class="svc-cinema-panel-title" data-i18n="theaters.panelTitle">SVC CINEMAS</h1>
 
-            <div class="svc-city-grid">
+            <div class="svc-city-grid" id="svcCityGrid">
                 <button type="button" class="svc-city-btn active" data-city="Ha Noi" data-i18n="theaters.cityHanoi">Hà Nội</button>
                 <button type="button" class="svc-city-btn" data-city="Ho Chi Minh" data-i18n="theaters.cityHcm">Hồ Chí Minh</button>
                 <button type="button" class="svc-city-btn" data-city="Hai Phong" data-i18n="theaters.cityHaiphong">Hải Phòng</button>
@@ -98,6 +98,7 @@
     </div>
 </div>
 
+<script type="application/json" id="svcTheatersJson">${theatersJson}</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="${pageContext.request.contextPath}/assets/js/theaters.js?v=11"></script>
+<script charset="UTF-8" src="${pageContext.request.contextPath}/assets/js/theaters.js?v=13"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

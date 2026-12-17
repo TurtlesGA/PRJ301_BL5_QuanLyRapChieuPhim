@@ -1,325 +1,37 @@
--- ================================================================
--- DATABASE: Starlight View Cinema (SVC)
+﻿-- ================================================================
+-- SEED DATA: Starlight View Cinema (SVC)
 -- Course: PRJ301 - Java Web Application
 -- Database Engine: Microsoft SQL Server
+-- Prerequisite: Run createdb.sql first
 -- ================================================================
-USE master;
-GO
-
-IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = 'StarlightViewCinemaDB')
-BEGIN
-    CREATE DATABASE StarlightViewCinemaDB COLLATE Vietnamese_CI_AS;
-END
-GO
-
 USE StarlightViewCinemaDB;
 GO
 
-IF OBJECT_ID('ReviewLikes', 'U') IS NOT NULL DROP TABLE ReviewLikes;
-IF OBJECT_ID('MovieWatchlist', 'U') IS NOT NULL DROP TABLE MovieWatchlist;
-IF OBJECT_ID('ComboOrderItems', 'U') IS NOT NULL DROP TABLE ComboOrderItems;
-IF OBJECT_ID('ComboOrders', 'U') IS NOT NULL DROP TABLE ComboOrders;
-IF OBJECT_ID('SeatLocks', 'U') IS NOT NULL DROP TABLE SeatLocks;
-IF OBJECT_ID('PricingRules', 'U') IS NOT NULL DROP TABLE PricingRules;
-IF OBJECT_ID('MovieReviews', 'U') IS NOT NULL DROP TABLE MovieReviews;
-IF OBJECT_ID('BannedWords', 'U') IS NOT NULL DROP TABLE BannedWords;
-IF OBJECT_ID('BookingCombos', 'U') IS NOT NULL DROP TABLE BookingCombos;
-IF OBJECT_ID('Combos', 'U') IS NOT NULL DROP TABLE Combos;
-IF OBJECT_ID('Tickets', 'U') IS NOT NULL DROP TABLE Tickets;
-IF OBJECT_ID('Bookings', 'U') IS NOT NULL DROP TABLE Bookings;
-IF OBJECT_ID('Showtimes', 'U') IS NOT NULL DROP TABLE Showtimes;
-IF OBJECT_ID('Seats', 'U') IS NOT NULL DROP TABLE Seats;
-IF OBJECT_ID('Rooms', 'U') IS NOT NULL DROP TABLE Rooms;
-IF OBJECT_ID('MovieCast', 'U') IS NOT NULL DROP TABLE MovieCast;
-IF OBJECT_ID('MovieGallery', 'U') IS NOT NULL DROP TABLE MovieGallery;
-IF OBJECT_ID('MovieTranslations', 'U') IS NOT NULL DROP TABLE MovieTranslations;
-IF OBJECT_ID('Movies', 'U') IS NOT NULL DROP TABLE Movies;
-IF OBJECT_ID('Languages', 'U') IS NOT NULL DROP TABLE Languages;
-IF OBJECT_ID('SystemSettings', 'U') IS NOT NULL DROP TABLE SystemSettings;
-IF OBJECT_ID('Users', 'U') IS NOT NULL DROP TABLE Users;
-GO
-
 -- ================================================================
--- SCHEMA: 22 Tables & Indexes
--- ================================================================
-CREATE TABLE Users (
-    user_id INT IDENTITY(1,1) PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    full_name NVARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    phone VARCHAR(20),
-    role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
-    status BIT NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-
-CREATE UNIQUE INDEX UX_Users_Phone ON Users(phone) WHERE phone IS NOT NULL AND phone <> '';
-
-CREATE TABLE SystemSettings (
-    setting_key VARCHAR(50) PRIMARY KEY,
-    setting_value NVARCHAR(MAX),
-    updated_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-
-CREATE TABLE Languages (
-    lang_code VARCHAR(10) PRIMARY KEY,
-    country_name NVARCHAR(100) NOT NULL,
-    flag_url VARCHAR(255) NOT NULL,
-    is_active BIT NOT NULL DEFAULT 1,
-    is_default BIT NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-
-CREATE TABLE Movies (
-    movie_id INT IDENTITY(1,1) PRIMARY KEY,
-    title NVARCHAR(200) NOT NULL,
-    english_title NVARCHAR(200),
-    genre NVARCHAR(100) NOT NULL,
-    duration INT NOT NULL,
-    release_date DATE NOT NULL,
-    end_date DATE,
-    director NVARCHAR(100),
-    cast NVARCHAR(500),
-    description NVARCHAR(MAX),
-    poster_url VARCHAR(500),
-    backdrop_url VARCHAR(500),
-    trailer_url VARCHAR(500),
-    age_rating VARCHAR(10) NOT NULL DEFAULT 'P',
-    formats VARCHAR(100) NOT NULL DEFAULT '2D',
-    status VARCHAR(20) NOT NULL DEFAULT 'COMING_SOON',
-    language NVARCHAR(100) NOT NULL DEFAULT N'Tiếng Việt - Phụ đề Tiếng Anh',
-    country NVARCHAR(100) NOT NULL DEFAULT N'Việt Nam'
-);
-
-CREATE TABLE MovieTranslations (
-    translation_id INT IDENTITY(1,1) PRIMARY KEY,
-    movie_id INT NOT NULL FOREIGN KEY REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    lang_code VARCHAR(10) NOT NULL,
-    title NVARCHAR(200) NOT NULL,
-    genre NVARCHAR(100),
-    description NVARCHAR(MAX),
-    director NVARCHAR(100),
-    cast NVARCHAR(500),
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT UQ_SVC_Movie_Lang UNIQUE (movie_id, lang_code)
-);
-
-CREATE TABLE MovieGallery (
-    gallery_id INT IDENTITY(1,1) PRIMARY KEY,
-    movie_id INT NOT NULL FOREIGN KEY REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    image_url VARCHAR(500) NOT NULL,
-    caption NVARCHAR(200)
-);
-
-CREATE TABLE MovieCast (
-    cast_id INT IDENTITY(1,1) PRIMARY KEY,
-    movie_id INT NOT NULL FOREIGN KEY REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    actor_name NVARCHAR(100) NOT NULL,
-    role_name NVARCHAR(100),
-    avatar_url VARCHAR(500)
-);
-
-CREATE TABLE Rooms (
-    room_id INT IDENTITY(1,1) PRIMARY KEY,
-    room_name NVARCHAR(100) NOT NULL,
-    room_type VARCHAR(20) NOT NULL DEFAULT '2D',
-    total_rows INT NOT NULL,
-    total_cols INT NOT NULL,
-    status BIT NOT NULL DEFAULT 1
-);
-
-CREATE TABLE Seats (
-    seat_id INT IDENTITY(1,1) PRIMARY KEY,
-    room_id INT NOT NULL FOREIGN KEY REFERENCES Rooms(room_id) ON DELETE CASCADE,
-    seat_row CHAR(2) NOT NULL,
-    seat_number INT NOT NULL,
-    seat_type VARCHAR(20) NOT NULL DEFAULT 'STANDARD',
-    price_modifier DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    CONSTRAINT UQ_SVC_Room_Seat UNIQUE (room_id, seat_row, seat_number)
-);
-
-CREATE TABLE Showtimes (
-    showtime_id INT IDENTITY(1,1) PRIMARY KEY,
-    movie_id INT NOT NULL FOREIGN KEY REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    room_id INT NOT NULL FOREIGN KEY REFERENCES Rooms(room_id) ON DELETE CASCADE,
-    show_date DATE NOT NULL,
-    start_time TIME NOT NULL,
-    end_time TIME NOT NULL,
-    base_price DECIMAL(10,2) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'OPEN'
-);
-
-CREATE TABLE Bookings (
-    booking_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
-    showtime_id INT NOT NULL FOREIGN KEY REFERENCES Showtimes(showtime_id),
-    booking_code VARCHAR(20) UNIQUE NOT NULL,
-    total_amount DECIMAL(12,2) NOT NULL,
-    payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-    payment_method VARCHAR(20),
-    booking_time DATETIME NOT NULL DEFAULT GETDATE()
-);
-
-CREATE TABLE Tickets (
-    ticket_id INT IDENTITY(1,1) PRIMARY KEY,
-    booking_id INT NOT NULL FOREIGN KEY REFERENCES Bookings(booking_id) ON DELETE CASCADE,
-    seat_id INT NOT NULL FOREIGN KEY REFERENCES Seats(seat_id),
-    price DECIMAL(10,2) NOT NULL
-);
-
-CREATE TABLE Combos (
-    combo_id INT IDENTITY(1,1) CONSTRAINT PK_Combos PRIMARY KEY,
-    combo_code VARCHAR(30) NOT NULL CONSTRAINT UQ_Combos_Code UNIQUE,
-    combo_name NVARCHAR(150) NOT NULL,
-    combo_name_en NVARCHAR(150),
-    description NVARCHAR(400),
-    description_en NVARCHAR(400),
-    price DECIMAL(10,2) NOT NULL CONSTRAINT CK_Combos_Price CHECK (price >= 0),
-    image_url VARCHAR(500),
-    badge_text NVARCHAR(40),
-    status BIT NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-
-CREATE TABLE BookingCombos (
-    booking_combo_id INT IDENTITY(1,1) CONSTRAINT PK_BookingCombos PRIMARY KEY,
-    booking_id INT NOT NULL CONSTRAINT FK_BookingCombos_Bookings FOREIGN KEY REFERENCES Bookings(booking_id) ON DELETE CASCADE,
-    combo_id INT NOT NULL CONSTRAINT FK_BookingCombos_Combos FOREIGN KEY REFERENCES Combos(combo_id),
-    quantity INT NOT NULL CONSTRAINT CK_BookingCombos_Qty CHECK (quantity BETWEEN 1 AND 8),
-    unit_price DECIMAL(10,2) NOT NULL CONSTRAINT CK_BookingCombos_UnitPrice CHECK (unit_price >= 0),
-    subtotal DECIMAL(12,2) NOT NULL CONSTRAINT CK_BookingCombos_Subtotal CHECK (subtotal >= 0),
-    CONSTRAINT UQ_Booking_Combo UNIQUE (booking_id, combo_id)
-);
-GO
-
-CREATE INDEX IX_Showtimes_Movie_Date ON Showtimes(movie_id, show_date, start_time);
-CREATE INDEX IX_Seats_Room ON Seats(room_id, seat_row, seat_number);
-CREATE INDEX IX_Bookings_User_Time ON Bookings(user_id, booking_time DESC);
-CREATE INDEX IX_Tickets_Booking ON Tickets(booking_id);
-CREATE INDEX IX_Combos_Status ON Combos(status);
-CREATE INDEX IX_BookingCombos_Booking ON BookingCombos(booking_id);
-GO
-
-CREATE TABLE MovieReviews (
-    review_id INT IDENTITY(1,1) PRIMARY KEY,
-    movie_id INT NOT NULL,
-    user_id INT NOT NULL,
-    rating TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
-    comment NVARCHAR(1000) NOT NULL,
-    is_anonymous BIT NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    updated_at DATETIME NULL,
-    CONSTRAINT FK_MovieReviews_Movies FOREIGN KEY (movie_id) REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    CONSTRAINT FK_MovieReviews_Users FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
-);
-CREATE INDEX IX_MovieReviews_MovieCreated ON MovieReviews (movie_id, created_at DESC);
-GO
-
-CREATE TABLE BannedWords (
-    word_id INT IDENTITY(1,1) PRIMARY KEY,
-    pattern NVARCHAR(150) COLLATE Latin1_General_100_BIN2 NOT NULL UNIQUE,
-    match_type VARCHAR(20) NOT NULL CHECK (match_type IN ('WORD', 'PHRASE', 'SYMBOL_REGEX')),
-    category VARCHAR(30) NOT NULL,
-    severity TINYINT NOT NULL DEFAULT 2,
-    is_active BIT NOT NULL DEFAULT 1,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-GO
-
-CREATE TABLE SeatLocks (
-    lock_id INT IDENTITY(1,1) PRIMARY KEY,
-    showtime_id INT NOT NULL REFERENCES Showtimes(showtime_id) ON DELETE CASCADE,
-    seat_id INT NOT NULL REFERENCES Seats(seat_id),
-    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
-    locked_at DATETIME NOT NULL DEFAULT GETDATE(),
-    expires_at DATETIME NOT NULL,
-    CONSTRAINT UQ_SeatLocks_ShowtimeSeat UNIQUE (showtime_id, seat_id)
-);
-CREATE INDEX IX_SeatLocks_ExpiresAt ON SeatLocks (expires_at);
-GO
-
-CREATE TABLE PricingRules (
-    rule_id INT IDENTITY(1,1) PRIMARY KEY,
-    rule_code VARCHAR(40) NOT NULL UNIQUE,
-    rule_name NVARCHAR(120) NOT NULL,
-    rule_name_en NVARCHAR(120) NOT NULL,
-    rule_type VARCHAR(20) NOT NULL CHECK (rule_type IN ('TIME_SLOT', 'DAY_TYPE', 'AUDIENCE')),
-    condition_key VARCHAR(30) NOT NULL,
-    adjustment_type VARCHAR(15) NOT NULL CHECK (adjustment_type IN ('FIXED', 'PERCENT')),
-    adjustment_value DECIMAL(10,2) NOT NULL,
-    is_active BIT NOT NULL DEFAULT 1
-);
-GO
-
-CREATE TABLE ComboOrders (
-    combo_order_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES Users(user_id),
-    order_code VARCHAR(30) NOT NULL UNIQUE,
-    total_amount DECIMAL(10,2) NOT NULL,
-    payment_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'PAID', 'CANCELLED')),
-    payment_method VARCHAR(30) NULL,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
-);
-CREATE INDEX IX_ComboOrders_UserCreated ON ComboOrders (user_id, created_at DESC);
-GO
-
-CREATE TABLE ComboOrderItems (
-    item_id INT IDENTITY(1,1) PRIMARY KEY,
-    combo_order_id INT NOT NULL REFERENCES ComboOrders(combo_order_id) ON DELETE CASCADE,
-    combo_id INT NOT NULL REFERENCES Combos(combo_id),
-    quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 8),
-    unit_price DECIMAL(10,2) NOT NULL,
-    subtotal DECIMAL(10,2) NOT NULL
-);
-GO
-
-CREATE TABLE MovieWatchlist (
-    watchlist_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE CASCADE,
-    movie_id INT NOT NULL REFERENCES Movies(movie_id) ON DELETE CASCADE,
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT UQ_MovieWatchlist_UserMovie UNIQUE (user_id, movie_id)
-);
-GO
-
-CREATE TABLE ReviewLikes (
-    like_id INT IDENTITY(1,1) PRIMARY KEY,
-    review_id INT NOT NULL REFERENCES MovieReviews(review_id) ON DELETE CASCADE,
-    user_id INT NOT NULL REFERENCES Users(user_id) ON DELETE NO ACTION,
-    created_at DATETIME NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT UQ_ReviewLikes_ReviewUser UNIQUE (review_id, user_id)
-);
-GO
-
--- ================================================================
--- SEED DATA: Users (20 accounts), Languages, SystemSettings, PricingRules, BannedWords
+-- SEED DATA: Users (19 accounts: 15 Customer, 2 Staff, 2 Admin)
 -- ================================================================
 SET IDENTITY_INSERT Users ON;
 INSERT INTO Users (user_id, username, password, full_name, email, phone, role, status) VALUES
-(1, 'admin',    '123456', N'Quản Trị Viên SVC',   'admin@svc.vn',    '0901000111', 'ADMIN',    1),
-(2, 'staff',    '123456', N'Nhân Viên Rạp SVC',   'staff@svc.vn',    '0902000222', 'STAFF',    1),
-(3, 'customer', '123456', N'Nguyễn Minh Khôi',    'customer@svc.vn', '0903000333', 'CUSTOMER', 1),
-(4, 'thaoanh',  '123456', N'Lê Thảo Anh',         'thaoanh@svc.vn',  '0904000444', 'CUSTOMER', 1),
-(5, 'quanghuy', '123456', N'Trần Quang Huy',      'quanghuy@svc.vn', '0905000555', 'CUSTOMER', 1);
+(1,  'admin',        '123456',       N'Quản Trị Viên SVC',            'admin@svc.vn',          '0901000111', 'ADMIN',    1),
+(2,  'staff',        '123456',       N'Nhân Viên Rạp SVC',            'staff@svc.vn',          '0902000222', 'STAFF',    1),
+(3,  'customer',     '123456',       N'Nguyễn Minh Khôi',             'customer@svc.vn',       '0903000333', 'CUSTOMER', 1),
+(4,  'thaoanh',      '123456',       N'Lê Thảo Anh',                  'thaoanh@svc.vn',        '0904000444', 'CUSTOMER', 1),
+(5,  'quanghuy',     '123456',       N'Trần Quang Huy',               'quanghuy@svc.vn',       '0905000555', 'CUSTOMER', 1),
+(6,  'minhtuan99',   'Tuan@2026',    N'Phạm Minh Tuấn',               'minhtuan99@gmail.com',  '0911000101', 'CUSTOMER', 1),
+(7,  'lanhuong.vh',  'Huong#8899',   N'Vũ Hoàng Lan Hương',           'lanhuong.vh@yahoo.com', '0912000102', 'CUSTOMER', 1),
+(8,  'ducmanh.dev',  'Manh!4521',    N'Đặng Đức Mạnh',                'ducmanh.dev@outlook.com','0913000103','CUSTOMER', 1),
+(9,  'ngocmai.le',   'Mai$7741',     N'Lê Ngọc Mai',                  'ngocmai.le@icloud.com', '0914000104', 'CUSTOMER', 1),
+(10, 'hoangnam.fpt', 'NamFpt#90',    N'Bùi Hoàng Nam',                'hoangnam.fpt@fpt.edu.vn','0915000105','CUSTOMER', 1),
+(11, 'thuytrang.ng', 'Trang@6622',   N'Nguyễn Thùy Trang',            'thuytrang.ng@hotmail.com','0916000106','CUSTOMER',1),
+(12, 'giabao.trn',   'BaoPro*31',    N'Trần Gia Bảo',                 'giabao.trn@proton.me',  '0917000107', 'CUSTOMER', 1),
+(13, 'staff.hanoi',  'SvcStaffHN#1', N'Nguyễn Văn Hùng (NV Hà Nội)',  'staff.hanoi@svc.vn',    '0931000201', 'STAFF',    1),
+(14, 'admin.ops',    'SvcAdminOps!9',N'Quản Trị Vận Hành SVC',        'admin.ops@svc.vn',      '0941000301', 'ADMIN',    1),
+(15, 'khanhlinh.tr', 'Linh@2026',    N'Trần Khánh Linh',              'khanhlinh.tr@gmail.com','0918000108', 'CUSTOMER', 1),
+(16, 'hoanglong.ng', 'Long#9922',    N'Nguyễn Hoàng Long',            'hoanglong.ng@gmail.com','0919000109', 'CUSTOMER', 1),
+(17, 'phuongvy.vo',  'VyPro!8811',   N'Võ Phương Vy',                 'phuongvy.vo@gmail.com', '0920000110', 'CUSTOMER', 1),
+(18, 'tuankiet.ph',  'Kiet$5544',    N'Phạm Tuấn Kiệt',               'tuankiet.ph@gmail.com', '0921000111', 'CUSTOMER', 1),
+(19, 'myduyen.do',   'Duyen*3377',   N'Đỗ Mỹ Duyên',                  'myduyen.do@gmail.com',  '0922000112', 'CUSTOMER', 1);
 SET IDENTITY_INSERT Users OFF;
-
-INSERT INTO Users (username, password, full_name, email, phone, role, status) VALUES
-('minhtuan99',   'Tuan@2026',    N'Phạm Minh Tuấn',            'minhtuan99@gmail.com',   '0911000101', 'CUSTOMER', 1),
-('lanhuong.vh',  'Huong#8899',   N'Vũ Hoàng Lan Hương',        'lanhuong.vh@yahoo.com',  '0912000102', 'CUSTOMER', 1),
-('ducmanh.dev',  'Manh!4521',    N'Đặng Đức Mạnh',             'ducmanh.dev@outlook.com','0913000103', 'CUSTOMER', 1),
-('ngocmai.le',   'Mai$7741',     N'Lê Ngọc Mai',               'ngocmai.le@icloud.com',  '0914000104', 'CUSTOMER', 1),
-('hoangnam.fpt', 'NamFpt#90',    N'Bùi Hoàng Nam',             'hoangnam.fpt@fpt.edu.vn','0915000105', 'CUSTOMER', 1),
-('thuytrang.ng', 'Trang@6622',   N'Nguyễn Thùy Trang',         'thuytrang.ng@hotmail.com','0916000106','CUSTOMER', 1),
-('giabao.trn',   'BaoPro*31',    N'Trần Gia Bảo',              'giabao.trn@proton.me',   '0917000107', 'CUSTOMER', 1),
-('khanhlinh.do', 'LinhZoho!7',   N'Đỗ Khánh Linh',             'khanhlinh.do@zoho.com',  '0918000108', 'CUSTOMER', 1),
-('anhkhoa.vo',   'KhoaLive#55',  N'Võ Anh Khoa',               'anhkhoa.vo@live.com',    '0919000109', 'CUSTOMER', 1),
-('phuongvy.vnu', 'VyVnu@2026',   N'Hoàng Phương Vy',           'phuongvy.vnu@vnu.edu.vn','0920000110', 'CUSTOMER', 1),
-('staff.hanoi',  'SvcStaffHN#1', N'Nguyễn Văn Hùng (NV Hà Nội)','staff.hanoi@svc.vn',    '0931000201', 'STAFF',    1),
-('staff.hcm',    'SvcStaffSG#2', N'Trần Thị Thu Hà (NV TP.HCM)','staff.hcm@svc.vn',     '0932000202', 'STAFF',    1),
-('staff.danang', 'SvcStaffDN#3', N'Lê Quốc Bảo (NV Đà Nẵng)', 'staff.danang@svc.vn',   '0933000203', 'STAFF',    1),
-('admin.ops',    'SvcAdminOps!9',N'Quản Trị Vận Hành SVC',     'admin.ops@svc.vn',      '0941000301', 'ADMIN',    1),
-('admin.sys',    'SvcAdminSys!8',N'Quản Trị Hệ Thống SVC',     'admin.sys@svc.vn',      '0942000302', 'ADMIN',    1);
 GO
 
 INSERT INTO Languages (lang_code, country_name, flag_url, is_active, is_default) VALUES
@@ -497,31 +209,31 @@ INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_dat
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=V6wWKNij_1M', 'T18', '4DX, 2D', 'NOW_SHOWING', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
-(6, N'Huyền Thoại Rồng Băng', N'Legend of the Frost Dragon', N'Giả Tưởng, Hành Động', 132, '2027-01-08', '2027-03-15', N'Victor Vũ', N'Quốc Huy, Đinh Ngọc Diệp, Thuận Nguyễn',
+(6, N'Huyền Thoại Rồng Băng', N'Legend of the Frost Dragon', N'Giả Tưởng, Hành Động', 132, '2026-12-29', '2027-03-15', N'Victor Vũ', N'Quốc Huy, Đinh Ngọc Diệp, Thuận Nguyễn',
  N'Khi mùa đông vĩnh cửu bao trùm phương Bắc, một hiệp sĩ trẻ phải đánh thức rồng băng cổ đại để bảo vệ vương thành khỏi bóng tối.',
  N'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=EXeTwQWrcwY', 'T13', 'IMAX, 3D, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
-(7, N'Bản Giao Hưởng Đêm Giáng Sinh', N'Christmas Eve Symphony', N'Âm Nhạc, Gia Đình', 110, '2027-01-05', '2027-03-10', N'Charlie Nguyễn', N'Isaac, Phương Mỹ Chi, Nghệ sĩ Thành Lộc',
+(7, N'Bản Giao Hưởng Đêm Giáng Sinh', N'Christmas Eve Symphony', N'Âm Nhạc, Gia Đình', 110, '2026-12-30', '2027-03-10', N'Charlie Nguyễn', N'Isaac, Phương Mỹ Chi, Nghệ sĩ Thành Lộc',
  N'Dàn nhạc giao hưởng nhí chạy đua với thời gian để kịp hoàn thành buổi hòa nhạc thiện nguyện đúng khoảnh khắc chuông Giáng Sinh ngân vang.',
  N'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=u2NuUVbfzmA', 'P', '2D', 'COMING_SOON', N'Tiếng Việt - Lồng tiếng', N'Việt Nam'),
 
-(8, N'Chiến Binh Thép: Khởi Nguyên', N'Iron Vanguard: Genesis', N'Hành Động, Khoa Học Viễn Tưởng', 148, '2027-01-15', '2027-03-25', N'Marcus Vance', N'Chris Evans, Gemma Chan, Trương Thế Vinh',
+(8, N'Chiến Binh Thép: Khởi Nguyên', N'Iron Vanguard: Genesis', N'Hành Động, Khoa Học Viễn Tưởng', 148, '2026-12-31', '2027-03-25', N'Marcus Vance', N'Chris Evans, Gemma Chan, Trương Thế Vinh',
  N'Thế hệ chiến binh cơ khí đầu tiên được kích hoạt nhằm ngăn chặn trí tuệ nhân tạo nổi loạn trên trạm quỹ đạo.',
  N'https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=Way9Dexny3w', 'T16', 'IMAX, 4DX, 2D', 'COMING_SOON', N'Tiếng Anh - Phụ đề Tiếng Việt', N'Hoa Kỳ'),
 
-(9, N'Chuyến Tàu Xuyên Đêm', N'Midnight Express 2099', N'Bí Ẩn, Giật Gân', 126, '2027-01-22', '2027-04-01', N'Hàm Trần', N'Thái Hòa, Phương Anh Đào, Quốc Trường',
+(9, N'Chuyến Tàu Xuyên Đêm', N'Midnight Express 2099', N'Bí Ẩn, Giật Gân', 126, '2027-01-01', '2027-04-01', N'Hàm Trần', N'Thái Hòa, Phương Anh Đào, Quốc Trường',
  N'Trên chuyến tàu siêu tốc xuyên lục địa không điểm dừng, mười hai hành khách phát hiện mỗi người đều nắm giữ một mảnh ghép của vụ án mất tích.',
  N'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1600&q=80',
  N'https://www.youtube.com/watch?v=YoHD9XEInc0', 'T16', '4DX, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Tiếng Anh', N'Việt Nam'),
 
-(10, N'Pháo Hoa Đêm Giao Thừa', N'New Year Fireworks', N'Hài Hước, Tình Cảm', 116, '2027-01-29', '2027-04-10', N'Vũ Ngọc Đãng', N'Trấn Thành, Ninh Dương Lan Ngọc, Tuấn Trần',
+(10, N'Pháo Hoa Đêm Giao Thừa', N'New Year Fireworks', N'Hài Hước, Tình Cảm', 116, '2027-01-02', '2027-04-10', N'Vũ Ngọc Đãng', N'Trấn Thành, Ninh Dương Lan Ngọc, Tuấn Trần',
  N'Ba gia đình xa lạ bị kẹt cùng nhau tại sân thượng khách sạn ven sông đúng đêm giao thừa, tạo nên chuỗi tình huống dở khóc dở cười đầy ấm áp.',
  N'https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=700&q=80',
  N'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80',
@@ -597,6 +309,45 @@ INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_dat
 SET IDENTITY_INSERT Movies OFF;
 GO
 
+SET IDENTITY_INSERT Movies ON;
+INSERT INTO Movies (movie_id, title, english_title, genre, duration, release_date, end_date, director, cast, description, poster_url, backdrop_url, trailer_url, age_rating, formats, status, language, country) VALUES
+    (20, N'Hành Tinh Bão Tố', N'Stormbound Horizon', N'Khoa Học Viễn Tưởng, Phiêu Lưu', 136, '2027-01-03', '2027-04-20',
+     N'Denis Villeneuve', N'Timothée Chalamet, Zendaya, Rebecca Ferguson',
+     N'Phi hành đoàn cuối cùng vượt qua vành đai bão từ để tìm kiếm tín hiệu sự sống trên hành tinh ngoài hệ mặt trời.',
+     'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/watch?v=Way9Dexny3w', 'T13', 'IMAX, 3D, 2D', 'COMING_SOON', N'Tiếng Anh - Phụ đề Việt', N'Mỹ'),
+
+    (21, N'Mật Mã Rừng Thẳm', N'Deep Jungle Cipher', N'Hành Động, Bí Ẩn', 124, '2027-01-04', '2027-04-25',
+     N'Victor Vũ', N'Quốc Huy, Đinh Ngọc Diệp, Thuận Nguyễn',
+     N'Nhà khảo cổ trẻ lần theo mật mã cổ khắc trên bia đá giữa rừng nguyên sinh và chạm trán tổ chức săn cổ vật.',
+     'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/watch?v=EXeTwQWrcwY', 'T16', '4DX, 2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Anh', N'Việt Nam'),
+
+    (22, N'Vũ Điệu Ánh Trăng', N'Moonlight Waltz', N'Tình Cảm, Âm Nhạc', 112, '2027-01-05', '2027-04-30',
+     N'Phan Gia Nhật Linh', N'Kaity Nguyễn, Anh Tú Atus, Hồng Đào',
+     N'Hai nghệ sĩ ba-lê gặp lại nhau tại nhà hát lớn sau nhiều năm xa cách để cùng dựng lại vở diễn định mệnh.',
+     'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/watch?v=u2NuUVbfzmA', 'P', '2D', 'COMING_SOON', N'Tiếng Việt', N'Việt Nam'),
+
+    (23, N'Xưởng Chế Tạo Phép Thuật', N'Clockwork Wonder', N'Hoạt Hình, Gia Đình', 100, '2027-01-06', '2027-05-10',
+     N'Takahashi Kenji', N'Lâm Vỹ Dạ, Jun Phạm, Bảo Ngọc',
+     N'Cô bé thợ đồng hồ tình cờ đánh thức chú robot bằng đồng biết kể chuyện, mở ra cuộc phiêu lưu khắp thành phố bay.',
+     'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/watch?v=2LqzF5WauAw', 'P', '3D, 2D', 'COMING_SOON', N'Lồng Tiếng Việt', N'Nhật Bản'),
+
+    (24, N'Bóng Đêm Sân Ga', N'Midnight Platform', N'Giật Gân, Tâm Lý', 119, '2027-01-07', '2027-05-20',
+     N'Hàm Trần', N'Thái Hòa, Phương Anh Đào, Quang Tuấn',
+     N'Chuyến tàu cuối cùng lúc 00:00 dừng tại sân ga bỏ hoang kéo bảy hành khách vào trò chơi sinh tồn nghẹt thở.',
+     'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=700&q=80',
+     'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1400&q=80',
+     'https://www.youtube.com/watch?v=YoHD9XEInc0', 'T18', '2D', 'COMING_SOON', N'Tiếng Việt - Phụ đề Anh', N'Việt Nam');
+SET IDENTITY_INSERT Movies OFF;
+GO
+
 INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description, director, cast) VALUES
 (1,  'en', N'Infinite Horizon: Singularity', N'Sci-Fi, Adventure',       N'Crew SVC-09 crosses an artificial wormhole to search for a new habitable world, only to uncover a temporal anomaly that bends reality.', N'Nguyen Quang Dung', N'Tran Bao Son, Minh Hang, Lien Binh Phat'),
 (2,  'en', N'Codename: Nightfall',           N'Action, Thriller',        N'A former operative returns to the neon streets of Saigon after the national security data grid is breached in seconds.', N'Le Van Kiet', N'Ngo Thanh Van, Johnny Tri Nguyen, Kieu Minh Tuan'),
@@ -607,7 +358,12 @@ INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description, d
 (7,  'en', N'Christmas Eve Symphony',        N'Music, Family',           N'A youth orchestra races against the clock to stage their charity concert before the Christmas bells chime.', N'Charlie Nguyen', N'Isaac, Phuong My Chi, Thanh Loc'),
 (8,  'en', N'Iron Vanguard: Genesis',       N'Action, Sci-Fi',          N'The first generation of armored vanguard units activates to stop a rogue AI aboard an orbital station.', N'Marcus Vance', N'Chris Evans, Gemma Chan, Truong The Vinh'),
 (9,  'en', N'Midnight Express 2099',         N'Mystery, Thriller',       N'Aboard a non-stop transcontinental bullet train, twelve passengers realize each holds a clue to a vanished scientist.', N'Ham Tran', N'Thai Hoa, Phuong Anh Dao, Quoc Truong'),
-(10, 'en', N'New Year Fireworks',            N'Comedy, Romance',         N'Three strangers and their families get snowed in on a riverside rooftop on New Year Eve, sparking hilarious warmth.', N'Vu Ngoc Dang', N'Tran Thanh, Ninh Duong Lan Ngoc, Tuan Tran');
+(10, 'en', N'New Year Fireworks',            N'Comedy, Romance',         N'Three strangers and their families get snowed in on a riverside rooftop on New Year Eve, sparking hilarious warmth.', N'Vu Ngoc Dang', N'Tran Thanh, Ninh Duong Lan Ngoc, Tuan Tran'),
+(20, 'en', N'Stormbound Horizon',            N'Sci-Fi, Adventure',       N'The last crew crosses a magnetic storm belt to search for life signals on an exoplanet.', N'Denis Villeneuve', N'Timothee Chalamet, Zendaya, Rebecca Ferguson'),
+(21, 'en', N'Deep Jungle Cipher',            N'Action, Mystery',         N'A young archaeologist follows ancient stone ciphers deep in the rainforest and confronts relic hunters.', N'Victor Vu', N'Quoc Huy, Dinh Ngoc Diep, Thuan Nguyen'),
+(22, 'en', N'Moonlight Waltz',               N'Romance, Music',          N'Two ballet artists reunite at the grand theater after years apart to restage a fateful performance.', N'Phan Gia Nhat Linh', N'Kaity Nguyen, Anh Tu Atus, Hong Dao'),
+(23, 'en', N'Clockwork Wonder',              N'Animation, Family',       N'A young clockmaker awakens a storytelling brass robot, launching an adventure across a floating city.', N'Takahashi Kenji', N'Lam Vy Da, Jun Pham, Bao Ngoc'),
+(24, 'en', N'Midnight Platform',             N'Thriller, Drama',         N'The final 00:00 train halts at an abandoned platform, pulling seven passengers into a tense survival game.', N'Ham Tran', N'Thai Hoa, Phuong Anh Dao, Quang Tuan');
 GO
 
 INSERT INTO MovieTranslations (movie_id, lang_code, title, genre, description)
@@ -2351,208 +2107,460 @@ SET IDENTITY_INSERT Combos OFF;
 GO
 
 -- ================================================================
--- SEED DATA: Showtimes (Dec 10 - Dec 17, 2026)
+-- SEED DATA: Showtimes (Dec 15 - Dec 24, 2026)
 -- ================================================================
--- Clean NOW_SHOWING Showtimes (Dec 10 - Dec 17, 2026; 4 days/movie, 3-4 slots/day, 0 overlaps)
+-- Clean NOW_SHOWING Showtimes (Dec 16 - Dec 24, 2026; 4 days/movie, 3-4 slots/day, 0 overlaps)
 
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-10', '09:00:00', '11:22:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-10', '11:50:00', '14:12:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 8, '2026-12-10', '15:25:00', '17:47:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 8, '2026-12-12', '11:55:00', '14:17:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 7, '2026-12-12', '15:15:00', '17:37:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 6, '2026-12-12', '18:50:00', '21:12:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 6, '2026-12-14', '15:20:00', '17:42:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-14', '18:55:00', '21:17:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-14', '22:05:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-16', '18:45:00', '21:07:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-16', '22:10:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-16', '10:25:00', '12:47:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-10', '11:50:00', '13:54:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-10', '15:25:00', '17:29:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 7, '2026-12-10', '18:45:00', '20:49:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-10', '22:10:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-12', '15:15:00', '17:19:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 7, '2026-12-12', '18:50:00', '20:54:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-12', '22:15:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-12', '10:15:00', '12:19:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-14', '18:55:00', '20:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-14', '22:05:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-14', '10:20:00', '12:24:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-14', '13:40:00', '15:44:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-16', '09:00:00', '11:22:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-16', '11:50:00', '14:12:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 8, '2026-12-16', '15:25:00', '17:47:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 8, '2026-12-19', '11:55:00', '14:17:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 7, '2026-12-19', '15:15:00', '17:37:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 6, '2026-12-19', '18:50:00', '21:12:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 6, '2026-12-21', '15:20:00', '17:42:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-21', '18:55:00', '21:17:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-21', '22:05:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-24', '18:45:00', '21:07:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-24', '22:10:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (1, 5, '2026-12-24', '10:25:00', '12:47:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-16', '11:50:00', '13:54:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-16', '15:25:00', '17:29:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 7, '2026-12-16', '18:45:00', '20:49:00', 115000.00, 'OPEN');
 INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-16', '22:10:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-16', '10:25:00', '12:29:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-16', '13:30:00', '15:34:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-16', '17:05:00', '19:09:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-10', '15:25:00', '17:23:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-10', '18:45:00', '20:43:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-10', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-12', '18:50:00', '20:48:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-12', '22:15:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 4, '2026-12-12', '10:15:00', '12:13:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 4, '2026-12-14', '22:05:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 3, '2026-12-14', '10:20:00', '12:18:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 2, '2026-12-14', '13:40:00', '15:38:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 2, '2026-12-16', '10:25:00', '12:23:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-16', '13:30:00', '15:28:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-16', '17:05:00', '19:03:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 5, '2026-12-10', '18:45:00', '20:27:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-10', '22:10:00', '23:52:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-10', '10:25:00', '12:07:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-10', '13:30:00', '15:12:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-12', '22:15:00', '23:57:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-12', '10:15:00', '11:57:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-12', '13:35:00', '15:17:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 2, '2026-12-12', '17:10:00', '18:52:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-14', '10:20:00', '12:02:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-14', '13:40:00', '15:22:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 5, '2026-12-14', '17:00:00', '18:42:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-14', '20:20:00', '22:02:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-16', '13:30:00', '15:12:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-16', '17:05:00', '18:47:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-16', '20:25:00', '22:07:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-16', '09:00:00', '10:42:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-10', '22:10:00', '23:59:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-10', '10:25:00', '12:20:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-10', '13:30:00', '15:25:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-12', '10:15:00', '12:10:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-12', '13:35:00', '15:30:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-12', '17:10:00', '19:05:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-14', '13:40:00', '15:35:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-14', '17:00:00', '18:55:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 10, '2026-12-14', '20:20:00', '22:15:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 10, '2026-12-16', '17:05:00', '19:00:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-16', '20:25:00', '22:20:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-16', '09:00:00', '10:55:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 1, '2026-12-10', '10:25:00', '12:10:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 4, '2026-12-10', '13:30:00', '15:15:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 6, '2026-12-10', '17:05:00', '18:50:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 6, '2026-12-10', '20:25:00', '22:10:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 3, '2026-12-12', '13:35:00', '15:20:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 3, '2026-12-12', '17:10:00', '18:55:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 5, '2026-12-12', '20:15:00', '22:00:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-12', '09:05:00', '10:50:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-14', '17:00:00', '18:45:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 1, '2026-12-14', '20:20:00', '22:05:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-14', '09:10:00', '10:55:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-14', '11:45:00', '13:30:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-16', '20:25:00', '22:10:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 1, '2026-12-16', '09:00:00', '10:45:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-16', '11:50:00', '13:35:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 2, '2026-12-16', '15:25:00', '17:10:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-10', '13:30:00', '15:08:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 3, '2026-12-10', '17:05:00', '18:43:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 2, '2026-12-10', '20:25:00', '22:03:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 4, '2026-12-12', '17:10:00', '18:48:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 2, '2026-12-12', '20:15:00', '21:53:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-12', '09:05:00', '10:43:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 2, '2026-12-14', '20:20:00', '21:58:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-14', '09:10:00', '10:48:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-14', '11:45:00', '13:23:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 3, '2026-12-16', '09:00:00', '10:38:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-16', '11:50:00', '13:28:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 3, '2026-12-16', '15:25:00', '17:03:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 4, '2026-12-10', '17:05:00', '18:47:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-10', '20:25:00', '22:07:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 6, '2026-12-10', '09:00:00', '10:42:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-10', '11:50:00', '13:32:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-12', '20:15:00', '21:57:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-12', '09:05:00', '10:47:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 7, '2026-12-12', '11:55:00', '13:37:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 1, '2026-12-12', '15:15:00', '16:57:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-14', '09:10:00', '10:52:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-14', '11:45:00', '13:27:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 1, '2026-12-14', '15:20:00', '17:02:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-14', '18:55:00', '20:37:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-16', '11:50:00', '13:32:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 4, '2026-12-16', '15:25:00', '17:07:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-16', '18:45:00', '20:27:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 7, '2026-12-16', '22:10:00', '23:52:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-10', '20:25:00', '22:31:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-10', '09:00:00', '11:06:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 10, '2026-12-10', '11:50:00', '13:56:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 10, '2026-12-12', '09:05:00', '11:11:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 10, '2026-12-12', '11:55:00', '14:01:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-12', '15:15:00', '17:21:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-14', '11:45:00', '13:51:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-14', '15:20:00', '17:26:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-14', '18:55:00', '21:01:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-16', '15:25:00', '17:31:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-16', '18:45:00', '20:51:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-16', '22:10:00', '23:59:00', 130000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-10', '09:00:00', '10:54:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 3, '2026-12-10', '11:50:00', '13:44:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-10', '15:25:00', '17:19:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-10', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 1, '2026-12-12', '11:55:00', '13:49:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-12', '15:15:00', '17:09:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-12', '18:50:00', '20:44:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-12', '22:15:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 3, '2026-12-14', '15:20:00', '17:14:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-14', '18:55:00', '20:49:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 1, '2026-12-14', '22:05:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-14', '10:20:00', '12:14:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 3, '2026-12-16', '18:45:00', '20:39:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-16', '10:25:00', '12:19:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-16', '13:30:00', '15:24:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 7, '2026-12-10', '15:25:00', '17:33:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 5, '2026-12-10', '22:10:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-10', '10:25:00', '12:33:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 7, '2026-12-12', '22:15:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 3, '2026-12-12', '10:15:00', '12:23:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-12', '13:35:00', '15:43:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 7, '2026-12-14', '22:05:00', '23:59:00', 115000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-14', '13:40:00', '15:48:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 2, '2026-12-14', '17:00:00', '19:08:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 1, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-16', '18:45:00', '20:53:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 3, '2026-12-10', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 4, '2026-12-10', '20:25:00', '22:26:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 3, '2026-12-10', '09:00:00', '11:01:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 3, '2026-12-12', '22:15:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 2, '2026-12-12', '11:55:00', '13:56:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 2, '2026-12-14', '22:05:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 2, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-10', '18:45:00', '20:37:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-10', '22:10:00', '23:59:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-10', '17:05:00', '18:57:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-12', '22:15:00', '23:59:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-12', '17:10:00', '19:02:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-12', '20:15:00', '22:07:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-14', '10:20:00', '12:12:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-14', '13:40:00', '15:32:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-14', '17:00:00', '18:52:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-16', '13:30:00', '15:22:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-16', '17:05:00', '18:57:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-16', '20:25:00', '22:17:00', 145000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-12', '22:15:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-14', '17:00:00', '18:49:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 3, '2026-12-14', '22:05:00', '23:54:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 3, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
-INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-16', '13:30:00', '15:19:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-19', '15:15:00', '17:19:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 7, '2026-12-19', '18:50:00', '20:54:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-19', '22:15:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-19', '10:15:00', '12:19:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-21', '18:55:00', '20:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-21', '22:05:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-21', '10:20:00', '12:24:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-21', '13:40:00', '15:44:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-24', '22:10:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-24', '10:25:00', '12:29:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 5, '2026-12-24', '13:30:00', '15:34:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (2, 6, '2026-12-24', '17:05:00', '19:09:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-16', '15:25:00', '17:23:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-16', '18:45:00', '20:43:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-19', '18:50:00', '20:48:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-19', '22:15:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 4, '2026-12-19', '10:15:00', '12:13:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 4, '2026-12-21', '22:05:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 3, '2026-12-21', '10:20:00', '12:18:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 2, '2026-12-21', '13:40:00', '15:38:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 2, '2026-12-24', '10:25:00', '12:23:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-24', '13:30:00', '15:28:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (3, 1, '2026-12-24', '17:05:00', '19:03:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 5, '2026-12-16', '18:45:00', '20:27:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-16', '22:10:00', '23:52:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-16', '10:25:00', '12:07:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-16', '13:30:00', '15:12:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-19', '22:15:00', '23:57:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-19', '10:15:00', '11:57:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-19', '13:35:00', '15:17:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 2, '2026-12-19', '17:10:00', '18:52:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-21', '10:20:00', '12:02:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-21', '13:40:00', '15:22:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 5, '2026-12-21', '17:00:00', '18:42:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-21', '20:20:00', '22:02:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-24', '13:30:00', '15:12:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-24', '17:05:00', '18:47:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 6, '2026-12-24', '20:25:00', '22:07:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (4, 7, '2026-12-24', '09:00:00', '10:42:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-16', '22:10:00', '23:59:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-16', '10:25:00', '12:20:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-16', '13:30:00', '15:25:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-19', '10:15:00', '12:10:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-19', '13:35:00', '15:30:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-19', '17:10:00', '19:05:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-21', '13:40:00', '15:35:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-21', '17:00:00', '18:55:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 10, '2026-12-21', '20:20:00', '22:15:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 10, '2026-12-24', '17:05:00', '19:00:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-24', '20:25:00', '22:20:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (5, 9, '2026-12-24', '09:00:00', '10:55:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 1, '2026-12-16', '10:25:00', '12:10:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 4, '2026-12-16', '13:30:00', '15:15:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 6, '2026-12-16', '17:05:00', '18:50:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 6, '2026-12-16', '20:25:00', '22:10:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 3, '2026-12-19', '13:35:00', '15:20:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 3, '2026-12-19', '17:10:00', '18:55:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 5, '2026-12-19', '20:15:00', '22:00:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-19', '09:05:00', '10:50:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-21', '17:00:00', '18:45:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 1, '2026-12-21', '20:20:00', '22:05:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-21', '09:10:00', '10:55:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-21', '11:45:00', '13:30:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-24', '20:25:00', '22:10:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 1, '2026-12-24', '09:00:00', '10:45:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 7, '2026-12-24', '11:50:00', '13:35:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (11, 2, '2026-12-24', '15:25:00', '17:10:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-16', '13:30:00', '15:08:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 3, '2026-12-16', '17:05:00', '18:43:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 2, '2026-12-16', '20:25:00', '22:03:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 4, '2026-12-19', '17:10:00', '18:48:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 2, '2026-12-19', '20:15:00', '21:53:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-19', '09:05:00', '10:43:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 2, '2026-12-21', '20:20:00', '21:58:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-21', '09:10:00', '10:48:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-21', '11:45:00', '13:23:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 3, '2026-12-24', '09:00:00', '10:38:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 1, '2026-12-24', '11:50:00', '13:28:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (12, 3, '2026-12-24', '15:25:00', '17:03:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 4, '2026-12-16', '17:05:00', '18:47:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-16', '20:25:00', '22:07:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 6, '2026-12-16', '09:00:00', '10:42:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-16', '11:50:00', '13:32:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-19', '20:15:00', '21:57:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-19', '09:05:00', '10:47:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 7, '2026-12-19', '11:55:00', '13:37:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 1, '2026-12-19', '15:15:00', '16:57:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-21', '09:10:00', '10:52:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-21', '11:45:00', '13:27:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 1, '2026-12-21', '15:20:00', '17:02:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-21', '18:55:00', '20:37:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 3, '2026-12-24', '11:50:00', '13:32:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 4, '2026-12-24', '15:25:00', '17:07:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 2, '2026-12-24', '18:45:00', '20:27:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (13, 7, '2026-12-24', '22:10:00', '23:52:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-16', '20:25:00', '22:31:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-16', '09:00:00', '11:06:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 10, '2026-12-16', '11:50:00', '13:56:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 10, '2026-12-19', '09:05:00', '11:11:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 10, '2026-12-19', '11:55:00', '14:01:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-19', '15:15:00', '17:21:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-21', '11:45:00', '13:51:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-21', '15:20:00', '17:26:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-21', '18:55:00', '21:01:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-24', '15:25:00', '17:31:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-24', '18:45:00', '20:51:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (14, 8, '2026-12-24', '22:10:00', '23:59:00', 130000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-16', '09:00:00', '10:54:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 3, '2026-12-16', '11:50:00', '13:44:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-16', '15:25:00', '17:19:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 1, '2026-12-19', '11:55:00', '13:49:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-19', '15:15:00', '17:09:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-19', '18:50:00', '20:44:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-19', '22:15:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 3, '2026-12-21', '15:20:00', '17:14:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-21', '18:55:00', '20:49:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 1, '2026-12-21', '22:05:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-21', '10:20:00', '12:14:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 3, '2026-12-24', '18:45:00', '20:39:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-24', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 4, '2026-12-24', '10:25:00', '12:19:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (15, 2, '2026-12-24', '13:30:00', '15:24:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 7, '2026-12-16', '15:25:00', '17:33:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 5, '2026-12-16', '22:10:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-16', '10:25:00', '12:33:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 7, '2026-12-19', '22:15:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 3, '2026-12-19', '10:15:00', '12:23:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-19', '13:35:00', '15:43:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 7, '2026-12-21', '22:05:00', '23:59:00', 115000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-21', '13:40:00', '15:48:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 2, '2026-12-21', '17:00:00', '19:08:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 1, '2026-12-24', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (16, 4, '2026-12-24', '18:45:00', '20:53:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 3, '2026-12-16', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 4, '2026-12-16', '20:25:00', '22:26:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 3, '2026-12-16', '09:00:00', '11:01:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 3, '2026-12-19', '22:15:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 2, '2026-12-19', '11:55:00', '13:56:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 2, '2026-12-21', '22:05:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (17, 2, '2026-12-24', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-16', '18:45:00', '20:37:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-16', '22:10:00', '23:59:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-16', '17:05:00', '18:57:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-19', '22:15:00', '23:59:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-19', '17:10:00', '19:02:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-19', '20:15:00', '22:07:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-21', '10:20:00', '12:12:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-21', '13:40:00', '15:32:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-21', '17:00:00', '18:52:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-24', '13:30:00', '15:22:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 9, '2026-12-24', '17:05:00', '18:57:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (18, 10, '2026-12-24', '20:25:00', '22:17:00', 145000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-19', '22:15:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-21', '17:00:00', '18:49:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 3, '2026-12-21', '22:05:00', '23:54:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 3, '2026-12-24', '22:10:00', '23:59:00', 90000.00, 'OPEN');
+INSERT INTO Showtimes (movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES (19, 4, '2026-12-24', '13:30:00', '15:19:00', 90000.00, 'OPEN');
+GO
+
+-- Extra Room 1 Showtimes (Dec 15 - Dec 22, 2026) for Check-in & Review Seed Bookings
+SET IDENTITY_INSERT Showtimes ON;
+INSERT INTO Showtimes (showtime_id, movie_id, room_id, show_date, start_time, end_time, base_price, status) VALUES
+(201, 1,  1, '2026-12-15', '08:00:00', '10:22:00', 115000.00, 'OPEN'),
+(202, 2,  1, '2026-12-15', '10:35:00', '12:39:00', 115000.00, 'OPEN'),
+(203, 3,  1, '2026-12-15', '12:55:00', '14:53:00', 115000.00, 'OPEN'),
+(204, 4,  1, '2026-12-15', '15:10:00', '16:55:00', 115000.00, 'OPEN'),
+(205, 5,  1, '2026-12-15', '17:10:00', '19:05:00', 115000.00, 'OPEN'),
+(206, 11, 1, '2026-12-15', '19:20:00', '21:05:00', 115000.00, 'OPEN'),
+(207, 12, 1, '2026-12-15', '21:20:00', '22:58:00', 115000.00, 'OPEN'),
+(208, 13, 1, '2026-12-16', '08:15:00', '09:57:00', 115000.00, 'OPEN'),
+(209, 1,  1, '2026-12-17', '19:00:00', '21:22:00', 115000.00, 'OPEN'),
+(210, 2,  1, '2026-12-18', '19:30:00', '21:34:00', 115000.00, 'OPEN'),
+(211, 3,  1, '2026-12-20', '18:30:00', '20:28:00', 115000.00, 'OPEN'),
+(212, 14, 1, '2026-12-22', '20:00:00', '22:06:00', 115000.00, 'OPEN');
+SET IDENTITY_INSERT Showtimes OFF;
 GO
 
 -- ================================================================
--- SEED DATA: 5 Sample Past PAID Bookings (Verified Viewer Review Testing)
+-- SAMPLE SEED DATA: Bookings & Tickets
+-- 10 Customers (user_id 3..12): 4-5 PAID tickets each (3-4 checked_in=1 Dec 15-16 + 1 checked_in=0 Dec 17-22)
+-- 5 Other Customers (user_id 15..19): 1 PAID ticket each with checked_in=0 (not yet checked in)
 -- ================================================================
-DECLARE @s6_1 INT = (SELECT TOP 1 seat_id FROM Seats WHERE room_id = 6 AND seat_row = 'E' AND seat_number = 5);
-DECLARE @s6_2 INT = (SELECT TOP 1 seat_id FROM Seats WHERE room_id = 6 AND seat_row = 'E' AND seat_number = 6);
-DECLARE @u6 INT = (SELECT TOP 1 user_id FROM Users WHERE username = 'minhtuan99');
+-- Customer 3 (customer): 5 PAID (4 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (3,  201, 'SVC9001001', 115000, 'VietQR',  'PAID', 1, '2026-12-15 07:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 1,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (3,  202, 'SVC9001002', 115000, 'MoMo',    'PAID', 1, '2026-12-15 09:45:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 2,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (3,  203, 'SVC9001003', 115000, 'ZaloPay', 'PAID', 1, '2026-12-15 11:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 3,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (3,  208, 'SVC9001004', 115000, 'VNPay',   'PAID', 1, '2026-12-16 07:40:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 4,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (3,  209, 'SVC9001005', 115000, 'VietQR',  'PAID', 0, '2026-12-16 10:15:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 5,  115000);
 
-INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (3, 1, 'SVC9001001', 135000, 'VietQR', 'PAID', '2026-12-09 19:30:00');
-INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 811, 135000);
+-- Customer 4 (thaoanh): 4 PAID (3 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (4,  201, 'SVC9001006', 115000, 'MoMo',    'PAID', 1, '2026-12-15 07:40:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 6,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (4,  204, 'SVC9001007', 115000, 'VietQR',  'PAID', 1, '2026-12-15 14:10:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 7,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (4,  205, 'SVC9001008', 115000, 'VNPay',   'PAID', 1, '2026-12-15 16:20:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 8,  115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (4,  210, 'SVC9001009', 115000, 'ZaloPay', 'PAID', 0, '2026-12-16 10:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 9,  115000);
 
-INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (4, 1, 'SVC9001002', 135000, 'MoMo', 'PAID', '2026-12-09 20:15:00');
-INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 812, 135000);
+-- Customer 5 (quanghuy): 5 PAID (4 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (5,  202, 'SVC9001010', 115000, 'ZaloPay', 'PAID', 1, '2026-12-15 09:55:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 10, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (5,  205, 'SVC9001011', 115000, 'MoMo',    'PAID', 1, '2026-12-15 16:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 11, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (5,  206, 'SVC9001012', 115000, 'VietQR',  'PAID', 1, '2026-12-15 18:10:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 12, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (5,  207, 'SVC9001013', 115000, 'VNPay',   'PAID', 1, '2026-12-15 20:15:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 13, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (5,  211, 'SVC9001014', 115000, 'VietQR',  'PAID', 0, '2026-12-16 10:45:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 14, 115000);
 
-INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (5, 2, 'SVC9001003', 135000, 'ZaloPay', 'PAID', '2026-12-10 08:40:00');
-INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 813, 135000);
+-- Customer 6 (minhtuan99): 4 PAID (3 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (6,  203, 'SVC9001015', 115000, 'VNPay',   'PAID', 1, '2026-12-15 12:00:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 15, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (6,  206, 'SVC9001016', 115000, 'VietQR',  'PAID', 1, '2026-12-15 18:25:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 16, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (6,  208, 'SVC9001017', 115000, 'MoMo',    'PAID', 1, '2026-12-16 07:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 17, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (6,  212, 'SVC9001018', 115000, 'ZaloPay', 'PAID', 0, '2026-12-16 11:00:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 18, 115000);
 
-INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (3, 13, 'SVC9001004', 135000, 'VietQR', 'PAID', '2026-12-10 09:10:00');
-INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), @s6_1, 135000);
+-- Customer 7 (lanhuong.vh): 5 PAID (4 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (7,  201, 'SVC9001019', 115000, 'VietQR',  'PAID', 1, '2026-12-15 07:45:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 19, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (7,  204, 'SVC9001020', 115000, 'MoMo',    'PAID', 1, '2026-12-15 14:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 20, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (7,  207, 'SVC9001021', 115000, 'VNPay',   'PAID', 1, '2026-12-15 20:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 21, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (7,  208, 'SVC9001022', 115000, 'ZaloPay', 'PAID', 1, '2026-12-16 07:55:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 22, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (7,  209, 'SVC9001023', 115000, 'VietQR',  'PAID', 0, '2026-12-16 11:15:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 23, 115000);
 
-IF @u6 IS NOT NULL BEGIN
-    INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, booking_time) VALUES (@u6, 13, 'SVC9001005', 135000, 'VNPay', 'PAID', '2026-12-10 09:45:00');
-    INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), @s6_2, 135000);
+-- Customer 8 (ducmanh.dev): 4 PAID (3 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (8,  202, 'SVC9001024', 115000, 'VNPay',   'PAID', 1, '2026-12-15 10:05:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 24, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (8,  205, 'SVC9001025', 115000, 'MoMo',    'PAID', 1, '2026-12-15 16:40:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 25, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (8,  207, 'SVC9001026', 115000, 'VietQR',  'PAID', 1, '2026-12-15 20:45:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 26, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (8,  210, 'SVC9001027', 115000, 'ZaloPay', 'PAID', 0, '2026-12-16 11:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 27, 115000);
+
+-- Customer 9 (ngocmai.le): 5 PAID (4 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (9,  202, 'SVC9001028', 115000, 'MoMo',    'PAID', 1, '2026-12-15 10:10:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 28, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (9,  203, 'SVC9001029', 115000, 'VietQR',  'PAID', 1, '2026-12-15 12:15:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 29, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (9,  206, 'SVC9001030', 115000, 'ZaloPay', 'PAID', 1, '2026-12-15 18:35:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 30, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (9,  208, 'SVC9001031', 115000, 'VNPay',   'PAID', 1, '2026-12-16 08:00:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 31, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (9,  211, 'SVC9001032', 115000, 'VietQR',  'PAID', 0, '2026-12-16 11:45:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 32, 115000);
+
+-- Customer 10 (hoangnam.fpt): 4 PAID (3 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (10, 201, 'SVC9001033', 115000, 'VietQR',  'PAID', 1, '2026-12-15 07:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 33, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (10, 204, 'SVC9001034', 115000, 'ZaloPay', 'PAID', 1, '2026-12-15 14:40:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 34, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (10, 207, 'SVC9001035', 115000, 'MoMo',    'PAID', 1, '2026-12-15 20:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 35, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (10, 212, 'SVC9001036', 115000, 'VNPay',   'PAID', 0, '2026-12-16 12:00:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 36, 115000);
+
+-- Customer 11 (thuytrang.ng): 5 PAID (4 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (11, 203, 'SVC9001037', 115000, 'MoMo',    'PAID', 1, '2026-12-15 12:25:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 37, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (11, 204, 'SVC9001038', 115000, 'VietQR',  'PAID', 1, '2026-12-15 14:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 38, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (11, 205, 'SVC9001039', 115000, 'VNPay',   'PAID', 1, '2026-12-15 16:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 39, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (11, 208, 'SVC9001040', 115000, 'ZaloPay', 'PAID', 1, '2026-12-16 08:05:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 40, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (11, 209, 'SVC9001041', 115000, 'VietQR',  'PAID', 0, '2026-12-16 12:15:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 41, 115000);
+
+-- Customer 12 (giabao.trn): 4 PAID (3 checked_in=1, 1 checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (12, 202, 'SVC9001042', 115000, 'VietQR',  'PAID', 1, '2026-12-15 10:20:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 42, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (12, 206, 'SVC9001043', 115000, 'MoMo',    'PAID', 1, '2026-12-15 18:50:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 43, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (12, 207, 'SVC9001044', 115000, 'ZaloPay', 'PAID', 1, '2026-12-15 21:00:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 44, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (12, 210, 'SVC9001045', 115000, 'VNPay',   'PAID', 0, '2026-12-16 12:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 45, 115000);
+
+-- 5 Other Customers (user_id 15..19): 1 PAID ticket each (đã mua nhưng chưa xác nhận vào rạp, checked_in=0)
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (15, 209, 'SVC9002001', 115000, 'VietQR',  'PAID', 0, '2026-12-16 13:00:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 46, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (16, 210, 'SVC9002002', 115000, 'MoMo',    'PAID', 0, '2026-12-16 13:10:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 47, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (17, 211, 'SVC9002003', 115000, 'ZaloPay', 'PAID', 0, '2026-12-16 13:20:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 48, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (18, 212, 'SVC9002004', 115000, 'VNPay',   'PAID', 0, '2026-12-16 13:30:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 49, 115000);
+INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_method, payment_status, checked_in, booking_time) VALUES (19, 209, 'SVC9002005', 115000, 'VietQR',  'PAID', 0, '2026-12-16 13:40:00');
+INSERT INTO Tickets (booking_id, seat_id, price) VALUES (SCOPE_IDENTITY(), 50, 115000);
+GO
+-- Thêm Actors Mới
+INSERT INTO Actors (actor_name, avatar_url)
+SELECT mc.actor_name, MAX(mc.avatar_url)
+FROM MovieCast mc
+WHERE NOT EXISTS (SELECT 1 FROM Actors a WHERE a.actor_name = mc.actor_name)
+GROUP BY mc.actor_name;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM FaqItems)
+BEGIN
+    INSERT INTO FaqItems (category_vi, category_en, question_vi, question_en, answer_vi, answer_en, sort_order, is_active) VALUES
+    (N'Phim & Phân Loại Độ Tuổi', N'Movies & Age Ratings',
+     N'Phân loại phim P, K, T13, T16, T18 là gì?',
+     N'What do movie age ratings P, K, T13, T16, T18 mean?',
+     N'Căn cứ Luật Điện ảnh, SVC áp dụng các nhãn độ tuổi sau:
+- P: Phổ biến đến người xem ở mọi độ tuổi.
+- K: Người xem dưới 13 tuổi phải có cha, mẹ hoặc người giám hộ đi kèm.
+- T13: Dành cho khán giả từ đủ 13 tuổi trở lên.
+- T16: Dành cho khán giả từ đủ 16 tuổi trở lên.
+- T18: Dành cho khán giả từ đủ 18 tuổi trở lên.
+Khán giả vui lòng mang theo giấy tờ tùy thân (CCCD/Thẻ HS-SV) để nhân viên kiểm tra khi vào rạp.',
+     N'Under Vietnam Cinema Law, SVC applies the following age ratings:
+- P: Suitable for audiences of all ages.
+- K: Viewers under 13 must be accompanied by a parent or guardian.
+- T13: For viewers aged 13 and above.
+- T16: For viewers aged 16 and above.
+- T18: For viewers aged 18 and above.
+Please bring a valid photo ID (ID card / Student ID) for age verification at the cinema.',
+     1, 1),
+    (N'Phim & Phân Loại Độ Tuổi', N'Movies & Age Ratings',
+     N'Suất Chiếu Đặc Biệt & Khởi Chiếu Sớm là gì?',
+     N'What are Special Screenings & Sneak Previews?',
+     N'Suất Chiếu Đặc Biệt (Sneak Show) là những suất chiếu ra rạp trước ngày công chiếu chính thức. Khởi Chiếu Sớm là bộ phim được chính thức ra rạp sớm hơn lịch dự kiến ban đầu.',
+     N'Special Screenings (Sneak Shows) are limited showtimes screened ahead of the official release date. Early Releases open nationwide earlier than originally scheduled.',
+     2, 1),
+    (N'Bắp Nước & Thực Phẩm', N'Concessions & F&B',
+     N'Thức ăn, đồ uống mua bên ngoài có được mang vào rạp SVC không?',
+     N'Can I bring outside food and drinks into SVC cinemas?',
+     N'Nhằm bảo vệ trải nghiệm khách hàng và đảm bảo vệ sinh an toàn thực phẩm, quý khách vui lòng chỉ sử dụng đồ ăn thức uống mua tại quầy SVC trong khu vực sảnh và phòng chiếu.',
+     N'To maintain a clean cinema environment and food safety, guests are kindly requested to consume only food and beverages purchased at SVC concession counters.',
+     3, 1),
+    (N'Bắp Nước & Thực Phẩm', N'Concessions & F&B',
+     N'Có thể đặt bắp nước riêng mà không cần mua vé xem phim không?',
+     N'Can I order popcorn & drink combos without buying a movie ticket?',
+     N'Có. Quý khách có thể vào mục Bắp Nước trên thanh menu để đặt trước Combo độc lập, thanh toán QR và mang mã đơn đến quầy SVC nhận đồ nhanh chóng.',
+     N'Yes! You can visit the Combos section in the navigation bar to pre-order standalone F&B combos, pay via QR, and present your pickup code at the SVC counter.',
+     4, 1),
+    (N'Đặt Vé & Thanh Toán', N'Booking & Payment',
+     N'Ghế đang chọn được giữ trong bao lâu và chính sách hủy vé như thế nào?',
+     N'How long are selected seats held and what is the cancellation policy?',
+     N'Mỗi giao dịch đặt vé trực tuyến giữ ghế tạm thời trong 10 phút để hoàn tất thanh toán QR. Nếu quá 10 phút chưa thanh toán, hệ thống tự động hủy đơn và nhả ghế. Đối với vé đã thanh toán, bạn có thể hủy trong mục Tài Khoản -> Vé Của Tôi trước giờ chiếu nếu chưa soát vé vào rạp.',
+     N'Selected seats are held for 10 minutes while you complete QR payment. Unpaid pending orders automatically expire and release seats after 10 minutes. Paid tickets can be cancelled in Account -> My Tickets before showtime if not yet checked in.',
+     5, 1),
+    (N'Đặt Vé & Thanh Toán', N'Booking & Payment',
+     N'Định nghĩa ngày trong tuần / cuối tuần và Mua Vé Nhóm?',
+     N'How are weekdays/weekends defined and how does Group Sales work?',
+     N'Ngày trong tuần tính từ Thứ 2 đến Thứ 5 (giá ưu đãi hơn); cuối tuần tính từ Thứ 6 đến Chủ Nhật. Mua Vé Nhóm áp dụng từ tối thiểu 10 vé trở lên với chiết khấu riêng cho doanh nghiệp và trường học.',
+     N'Weekdays run from Monday to Thursday with lower rates; weekends run from Friday to Sunday. Group Sales apply to bookings of 10 or more tickets with special corporate and school discounts.',
+     6, 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM InfoPages)
+BEGIN
+    INSERT INTO InfoPages (page_key, label_vi, label_en, title_vi, title_en, sort_order, is_custom) VALUES
+    ('about', N'Giới Thiệu', N'About Us', N'Giới Thiệu Starlight View Cinema (SVC)', N'About Starlight View Cinema (SVC)', 1, 0),
+    ('careers', N'Tuyển Dụng', N'Careers', N'Tuyển Dụng & Cơ Hội Nghề Nghiệp', N'Careers & Opportunities', 2, 0),
+    ('ads', N'Liên Hệ Quảng Cáo SVC', N'SVC Advertising', N'Liên Hệ Quảng Cáo Tại Rạp SVC', N'Cinema Advertising at SVC', 3, 0),
+    ('partners', N'Dành cho đối tác', N'For Partners', N'Hợp Tác & Nhượng Quyền Doanh Nghiệp', N'Corporate Partnerships & Franchising', 4, 0),
+    ('terms', N'Điều Khoản Chung', N'General Terms', N'Điều Khoản Chung Sử Dụng Dịch Vụ', N'General Terms of Service', 5, 0),
+    ('transaction-terms', N'Điều Khoản Giao Dịch', N'Transaction Terms', N'Điều Khoản Giao Dịch Trực Tuyến', N'Online Transaction Terms', 6, 0),
+    ('payment-policy', N'Chính Sách Thanh Toán', N'Payment Policy', N'Chính Sách Thanh Toán', N'Payment Policy', 7, 0),
+    ('privacy-policy', N'Chính Sách Bảo Mật', N'Privacy Policy', N'Chính Sách Bảo Mật', N'Privacy Policy', 8, 0),
+    ('theater-rules', N'Những Quy Định Tại Rạp Phim', N'Theater Rules', N'Những Quy Định Tại Rạp Phim', N'Theater Rules & Regulations', 9, 0);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM Cinemas)
+BEGIN
+    INSERT INTO Cinemas (city_vi, city_en, name_vi, name_en, address_vi, address_en, fax, hotline, latitude, longitude, map_query, image_urls, is_active) VALUES
+    (N'Hà Nội', N'Hanoi', N'SVC Vincom Times City', N'SVC Vincom Times City',
+     N'Tầng B1, Vincom Mega Mall Times City, 458 Minh Khai, Hai Bà Trưng, Hà Nội',
+     N'B1 Floor, Vincom Mega Mall Times City, 458 Minh Khai, Hai Ba Trung, Hanoi',
+     '+84 24 3974 9999', '1900 6017', 20.995100, 105.867900, N'Vincom Mega Mall Times City Hanoi',
+     N'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hà Nội', N'Hanoi', N'SVC Vincom Royal City', N'SVC Vincom Royal City',
+     N'Tầng B2, Vincom Mega Mall Royal City, 72A Nguyễn Trãi, Thanh Xuân, Hà Nội',
+     N'B2 Floor, Vincom Mega Mall Royal City, 72A Nguyen Trai, Thanh Xuan, Hanoi',
+     '+84 24 6664 2222', '1900 6017', 21.003100, 105.815600, N'Vincom Mega Mall Royal City Hanoi',
+     N'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hà Nội', N'Hanoi', N'SVC Aeon Mall Long Biên', N'SVC Aeon Mall Long Bien',
+     N'Tầng 4, TTTM Aeon Mall Long Biên, 27 Cổ Linh, Long Biên, Hà Nội',
+     N'4th Floor, Aeon Mall Long Bien, 27 Co Linh, Long Bien, Hanoi',
+     '+84 24 3674 8888', '1900 6017', 21.026900, 105.899400, N'Aeon Mall Long Bien Hanoi',
+     N'https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hồ Chí Minh', N'Ho Chi Minh City', N'SVC Vincom Landmark 81', N'SVC Vincom Landmark 81',
+     N'Tầng B1, Vincom Center Landmark 81, 772 Điện Biên Phủ, Bình Thạnh, TP. HCM',
+     N'B1 Floor, Vincom Center Landmark 81, 772 Dien Bien Phu, Binh Thanh, Ho Chi Minh City',
+     '+84 28 3899 5555', '1900 6017', 10.795000, 106.721800, N'Landmark 81 Ho Chi Minh City',
+     N'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hồ Chí Minh', N'Ho Chi Minh City', N'SVC Crescent Mall', N'SVC Crescent Mall',
+     N'Tầng 5, Crescent Mall, 101 Tôn Dật Tiên, Quận 7, TP. HCM',
+     N'5th Floor, Crescent Mall, 101 Ton Dat Tien, District 7, Ho Chi Minh City',
+     '+84 28 5413 7777', '1900 6017', 10.728900, 106.718600, N'Crescent Mall District 7 Ho Chi Minh',
+     N'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hồ Chí Minh', N'Ho Chi Minh City', N'SVC Giga Mall Thủ Đức', N'SVC Giga Mall Thu Duc',
+     N'Tầng 6, TTTM Giga Mall, 240-242 Phạm Văn Đồng, TP. Thủ Đức, TP. HCM',
+     N'6th Floor, Giga Mall, 240-242 Pham Van Dong, Thu Duc City, Ho Chi Minh City',
+     '+84 28 3726 3333', '1900 6017', 10.827800, 106.721300, N'Giga Mall Pham Van Dong Thu Duc',
+     N'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hải Phòng', N'Hai Phong', N'SVC Vincom Imperia Hải Phòng', N'SVC Vincom Imperia Hai Phong',
+     N'Tầng 4, Vincom Plaza Imperia, Số 1 Bạch Đằng, Hồng Bàng, Hải Phòng',
+     N'4th Floor, Vincom Plaza Imperia, 1 Bach Dang, Hong Bang, Hai Phong',
+     '+84 225 388 4444', '1900 6017', 20.863400, 106.663400, N'Vincom Plaza Imperia Hai Phong',
+     N'https://images.unsplash.com/photo-1595769816263-9b910be24d5f?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1400&q=80', 1),
+    (N'Hải Phòng', N'Hai Phong', N'SVC Aeon Mall Lê Chân', N'SVC Aeon Mall Le Chan',
+     N'Tầng 3, TTTM Aeon Mall Hải Phòng Lê Chân, Số 10 Võ Nguyên Giáp, Lê Chân, Hải Phòng',
+     N'3rd Floor, Aeon Mall Hai Phong Le Chan, 10 Vo Nguyen Giap, Le Chan, Hai Phong',
+     '+84 225 399 6666', '1900 6017', 20.832300, 106.683600, N'Aeon Mall Hai Phong Le Chan',
+     N'https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1400&q=80
+https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=80', 1);
 END
 GO

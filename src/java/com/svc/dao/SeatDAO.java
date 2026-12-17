@@ -7,7 +7,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class SeatDAO {
@@ -19,8 +18,10 @@ public class SeatDAO {
     }
 
     public List<Seat> getSeatsForShowtime(int showtimeId, int currentUserId) {
+        new AdminRoomDAO().ensureSeatStatusColumn();
         new BookingDAO().expireStalePendingBookings();
         String sql = "SELECT se.seat_id, se.room_id, se.seat_row, se.seat_number, se.seat_type, se.price_modifier, "
+                + "ISNULL(se.status, 1) AS seat_status, "
                 + "CASE WHEN EXISTS ("
                 + "  SELECT 1 FROM Tickets t "
                 + "  JOIN Bookings b ON t.booking_id = b.booking_id "
@@ -58,32 +59,6 @@ public class SeatDAO {
         return list;
     }
 
-    public List<Seat> getSeatsByIds(List<Integer> seatIds, int roomId) {
-        if (seatIds == null || seatIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-        String placeholders = String.join(",", Collections.nCopies(seatIds.size(), "?"));
-        String sql = "SELECT seat_id, room_id, seat_row, seat_number, seat_type, price_modifier "
-                + "FROM Seats WHERE room_id = ? AND seat_id IN (" + placeholders + ") "
-                + "ORDER BY seat_row ASC, seat_number ASC";
-        List<Seat> list = new ArrayList<>();
-        try (Connection conn = dbContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, roomId);
-            for (int i = 0; i < seatIds.size(); i++) {
-                ps.setInt(i + 2, seatIds.get(i));
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(mapSeat(rs, false));
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
-
     private Seat mapSeat(ResultSet rs, boolean includeBooked) throws SQLException {
         Seat s = new Seat();
         s.setSeatId(rs.getInt("seat_id"));
@@ -92,6 +67,7 @@ public class SeatDAO {
         s.setSeatNumber(rs.getInt("seat_number"));
         s.setSeatType(rs.getString("seat_type"));
         s.setPriceModifier(rs.getBigDecimal("price_modifier"));
+        s.setActive(rs.getInt("seat_status") == 1);
         if (includeBooked) {
             s.setBooked(rs.getInt("is_booked") == 1);
             s.setLockedByOther(rs.getInt("is_locked_other") == 1);

@@ -367,25 +367,34 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     color: #fff;
 }
 
-/* ==================== HERO CAROUSEL ==================== */
-.svc-hero {
+/* ==================== HERO CAROUSEL (FRAMED + PROGRESS + POSTER DOCK) ==================== */
+.svc-hero-shell {
     position: relative;
-    height: min(76vh, 660px);
-    min-height: 460px;
-    overflow: hidden;
-    background: var(--svc-bg);
+    width: 100%;
+    max-width: none;
+    margin: 0 0 54px;
+    padding: 0;
+    z-index: 2;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.svc-hero::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 28px;
-    background: linear-gradient(180deg, rgba(11, 13, 19, 0) 0%, var(--svc-bg) 100%);
-    pointer-events: none;
-    z-index: 4;
+.svc-hero-shell * {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.svc-hero {
+    position: relative;
+    height: min(78vh, 680px);
+    min-height: 460px;
+    overflow: hidden;
+    background: #0b0d13;
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
+    border-bottom: none;
+    border-left: none;
+    border-right: none;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
 }
 
 .svc-hero-slide {
@@ -403,17 +412,23 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
 
 .svc-hero-bg {
     position: absolute;
-    inset: 0 0 4px 0;
+    inset: 0;
     background-size: cover;
     background-position: center;
+    transform: scale(1.03);
+    transition: transform 6.2s ease-out;
+}
+
+.svc-hero-slide.active .svc-hero-bg {
+    transform: scale(1);
 }
 
 .svc-hero-scrim {
     position: absolute;
     inset: -2px;
     background:
-        linear-gradient(90deg, rgba(11, 13, 19, 0.94) 0%, rgba(11, 13, 19, 0.72) 48%, rgba(11, 13, 19, 0.28) 100%),
-        linear-gradient(180deg, rgba(11, 13, 19, 0.25) 0%, rgba(11, 13, 19, 0) 40%, var(--svc-bg) 88%, var(--svc-bg) 100%);
+        linear-gradient(90deg, rgba(11, 13, 19, 0.94) 0%, rgba(11, 13, 19, 0.72) 48%, rgba(11, 13, 19, 0.25) 100%),
+        linear-gradient(180deg, rgba(11, 13, 19, 0.22) 0%, rgba(11, 13, 19, 0) 45%, rgba(11, 13, 19, 0.88) 100%);
 }
 
 .svc-hero-content {
@@ -489,6 +504,34 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     gap: 14px;
 }
 
+/* Staggered pop-out / spring-reveal animations when slide becomes active */
+.svc-hero-slide .svc-hero-eyebrow,
+.svc-hero-slide .svc-hero-title,
+.svc-hero-slide .svc-hero-sub,
+.svc-hero-slide .svc-hero-badges,
+.svc-hero-slide .svc-hero-desc {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95);
+    transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.svc-hero-slide .svc-hero-ctas > * {
+    opacity: 0;
+    transform: translateY(22px) scale(0.76);
+    transition: opacity 0.4s ease, transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.svc-hero-slide.active .svc-hero-eyebrow { opacity: 1; transform: translateY(0) scale(1); transition-delay: 0.05s; }
+.svc-hero-slide.active .svc-hero-title   { opacity: 1; transform: translateY(0) scale(1); transition-delay: 0.11s; }
+.svc-hero-slide.active .svc-hero-sub     { opacity: 1; transform: translateY(0) scale(1); transition-delay: 0.17s; }
+.svc-hero-slide.active .svc-hero-badges  { opacity: 1; transform: translateY(0) scale(1); transition-delay: 0.23s; }
+.svc-hero-slide.active .svc-hero-desc    { opacity: 1; transform: translateY(0) scale(1); transition-delay: 0.29s; }
+
+.svc-hero-slide.active .svc-hero-ctas > * { opacity: 1; transform: translateY(0) scale(1); }
+.svc-hero-slide.active .svc-hero-ctas > *:nth-child(1) { transition-delay: 0.34s; }
+.svc-hero-slide.active .svc-hero-ctas > *:nth-child(2) { transition-delay: 0.42s; }
+.svc-hero-slide.active .svc-hero-ctas > *:nth-child(3) { transition-delay: 0.50s; }
+
 .svc-btn-primary {
     display: inline-flex;
     align-items: center;
@@ -506,7 +549,7 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
 
 .svc-btn-primary:hover {
     background: var(--svc-gold-hover);
-    transform: translateY(-1px);
+    transform: translateY(-2px) scale(1.03);
 }
 
 .svc-btn-ghost {
@@ -521,11 +564,12 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     font-weight: 600;
     font-size: 0.92rem;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.2s, transform 0.15s;
 }
 
 .svc-btn-ghost:hover {
     background: rgba(255, 255, 255, 0.18);
+    transform: translateY(-2px);
 }
 
 .svc-hero-arrow {
@@ -556,29 +600,103 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
 .svc-hero-prev { left: 18px; }
 .svc-hero-next { right: 18px; }
 
-.svc-hero-dots {
+/* Bottom progress bar timer */
+.svc-hero-progress {
     position: absolute;
-    bottom: 22px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.14);
+    z-index: 7;
+    pointer-events: none;
+}
+
+.svc-hero-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+    transform-origin: left center;
+}
+
+@keyframes svcHeroProgress {
+    from { width: 0%; }
+    to   { width: 100%; }
+}
+
+.svc-hero-progress-bar.is-running {
+    animation: svcHeroProgress 6000ms linear forwards;
+}
+
+.svc-hero-shell.is-paused .svc-hero-progress-bar.is-running {
+    animation-play-state: paused;
+}
+
+/* Floating vertical poster dock with horizontal shadow */
+.svc-hero-thumb-dock {
+    position: absolute;
     left: 50%;
+    bottom: -32px;
     transform: translateX(-50%);
-    z-index: 5;
+    z-index: 9;
+    max-width: calc(100% - 72px);
+    padding: 4px 8px;
+    background: rgba(11, 13, 19, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.88), 0 4px 16px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(10px);
+}
+
+.svc-hero-thumbs {
     display: flex;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px 6px;
 }
 
-.svc-hero-dot {
-    width: 34px;
-    height: 5px;
-    border-radius: 999px;
-    border: none;
-    background: rgba(255, 255, 255, 0.35);
+.svc-hero-thumbs::-webkit-scrollbar {
+    display: none;
+}
+
+.svc-hero-thumb {
+    position: relative;
+    flex: 0 0 auto;
+    width: 56px;
+    aspect-ratio: 2 / 3;
+    padding: 0;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    background: #141824;
+    overflow: hidden;
     cursor: pointer;
-    transition: background 0.2s, width 0.2s;
+    opacity: 0.56;
+    filter: brightness(0.76);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, filter 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.svc-hero-dot.active {
-    width: 48px;
-    background: var(--svc-gold);
+.svc-hero-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.svc-hero-thumb:hover {
+    opacity: 0.92;
+    filter: brightness(0.96);
+    transform: scale(1.02);
+}
+
+.svc-hero-thumb.active {
+    opacity: 1;
+    filter: brightness(1.04);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(245, 183, 49, 0.6), 0 8px 20px rgba(0, 0, 0, 0.65);
+    transform: scale(1.04);
 }
 
 /* ==================== MARQUEE SECTION TITLE (Image 3 Style) ==================== */
@@ -670,6 +788,7 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    cursor: pointer;
     transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
@@ -1925,6 +2044,47 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
     transform: scale(2);
 }
 
+/* Scoped Movie Detail Lightbox so About Gallery Lightbox (.svc-lightbox-stage) never overrides its frame */
+.svc-detail-lightbox .svc-lightbox-stage {
+    width: auto;
+    height: auto;
+    max-width: min(1100px, 88vw);
+    max-height: 78vh;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: #0b0d13;
+    cursor: zoom-in;
+}
+
+.svc-detail-lightbox .svc-lightbox-stage img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(1100px, 88vw);
+    max-height: 78vh;
+    object-fit: contain;
+    transition: transform 0.22s ease;
+}
+
+.svc-detail-lightbox .svc-lightbox-stage.zoomed {
+    cursor: zoom-out;
+}
+
+.svc-detail-lightbox .svc-lightbox-stage.zoomed img {
+    transform: scale(2);
+}
+
+@media (max-width: 768px) {
+    .svc-detail-lightbox .svc-lightbox-stage,
+    .svc-detail-lightbox .svc-lightbox-stage img {
+        max-width: calc(100vw - 32px);
+        max-height: 72vh;
+    }
+}
+
 
 /* ==================== SHARP TEXT-ONLY MOVIE CARD BOX BUTTONS ==================== */
 .svc-card-actions {
@@ -1992,6 +2152,20 @@ html[data-svc-lang="en"] .svc-lang-btn[data-lang="en"] {
 .svc-user-nav-link:hover {
     background: rgba(245, 183, 49, 0.14);
     color: var(--svc-gold);
+}
+
+.svc-user-admin-link {
+    color: #f87171;
+    background: rgba(225, 29, 72, 0.08);
+}
+
+.svc-user-admin-link i {
+    color: #ef4444;
+}
+
+.svc-user-admin-link:hover {
+    background: rgba(225, 29, 72, 0.2);
+    color: #fecaca;
 }
 
 /* ==================== ACCOUNT PORTAL (SHARP-EDGE) ==================== */
@@ -3443,6 +3617,7 @@ img, video, iframe {
 }
 
 @media (max-width: 768px) {
+    #svcHeroShell,
     #svcHeroCarousel {
         display: none;
     }
@@ -4739,12 +4914,16 @@ img, video, iframe {
 .svc-combo-card {
     display: flex;
     align-items: center;
-    gap: 18px;
-    background: var(--svc-surface);
-    border: 1px solid var(--svc-border);
+    gap: 22px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 14px;
-    padding: 14px 18px;
+    padding: 18px 22px;
     transition: border-color 0.2s, background 0.2s;
+}
+
+.svc-combo-card:hover {
+    border-color: rgba(245, 183, 49, 0.45);
 }
 
 .svc-combo-card.active {
@@ -4754,9 +4933,9 @@ img, video, iframe {
 
 .svc-combo-thumb {
     position: relative;
-    width: 96px;
-    height: 96px;
-    border-radius: 10px;
+    width: 136px;
+    height: 112px;
+    border-radius: 12px;
     overflow: hidden;
     flex-shrink: 0;
     background: #0d1018;
@@ -4770,15 +4949,21 @@ img, video, iframe {
 
 .svc-combo-badge {
     position: absolute;
-    top: 6px;
-    left: 6px;
-    padding: 2px 6px;
-    border-radius: 4px;
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    padding: 3px 8px;
+    border-radius: 6px;
     background: var(--svc-crimson);
     color: #fff;
-    font-size: 0.62rem;
+    font-size: 0.64rem;
     font-weight: 800;
     letter-spacing: 0.04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
 }
 
 .svc-combo-info {
@@ -4854,8 +5039,8 @@ img, video, iframe {
     }
 
     .svc-combo-thumb {
-        width: 76px;
-        height: 76px;
+        width: 104px;
+        height: 90px;
     }
 
     .svc-combo-stepper {
@@ -5632,6 +5817,20 @@ img, video, iframe {
     cursor: not-allowed;
 }
 
+.svc-seat-btn.is-disabled,
+.svc-swatch-disabled {
+    background: rgba(100, 116, 139, 0.16);
+    border-color: rgba(148, 163, 184, 0.32);
+    color: rgba(203, 213, 225, 0.65);
+    cursor: not-allowed;
+    opacity: 0.72;
+}
+
+.svc-seat--hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
 .svc-watchlist-btn {
     position: relative;
     display: inline-flex;
@@ -6206,4 +6405,149 @@ img, video, iframe {
     opacity: 0.65 !important;
     pointer-events: none !important;
     cursor: wait !important;
+}
+
+/* =========================================================
+   SEASONAL THEMES & CUSTOM BACKGROUND (SITE-WIDE)
+   ========================================================= */
+body[data-svc-theme="CHRISTMAS"]:not([data-svc-has-bg="1"]) {
+    background-image:
+        radial-gradient(circle at 15% 15%, rgba(220, 38, 38, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.14), transparent 45%);
+    background-attachment: fixed;
+}
+
+body[data-svc-theme="VALENTINE"]:not([data-svc-has-bg="1"]) {
+    background-image:
+        radial-gradient(circle at 18% 18%, rgba(244, 63, 94, 0.16), transparent 48%),
+        radial-gradient(circle at 82% 22%, rgba(236, 72, 153, 0.14), transparent 46%);
+    background-attachment: fixed;
+}
+
+body[data-svc-theme="TET"]:not([data-svc-has-bg="1"]) {
+    background-image:
+        radial-gradient(circle at 15% 15%, rgba(225, 29, 72, 0.16), transparent 46%),
+        radial-gradient(circle at 85% 20%, rgba(245, 183, 49, 0.15), transparent 46%);
+    background-attachment: fixed;
+}
+
+body[data-svc-theme="HALLOWEEN"]:not([data-svc-has-bg="1"]) {
+    background-image:
+        radial-gradient(circle at 18% 15%, rgba(234, 88, 12, 0.16), transparent 46%),
+        radial-gradient(circle at 82% 20%, rgba(139, 92, 246, 0.14), transparent 46%);
+    background-attachment: fixed;
+}
+
+body[data-svc-has-bg="1"] {
+    background-image:
+        linear-gradient(rgba(8, 10, 16, var(--svc-bg-overlay, 0.72)), rgba(8, 10, 16, var(--svc-bg-overlay, 0.72))),
+        var(--svc-custom-bg) !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+}
+
+body.svc-fx-off #svcSeasonalCanvas {
+    display: none !important;
+}
+
+/* =========================================================
+   USER DROPDOWN EFFECTS TOGGLE SWITCH
+   ========================================================= */
+.svc-user-fx-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px 4px;
+    margin-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: #e5e7eb;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.svc-user-fx-row--mobile {
+    padding: 10px 4px 2px;
+}
+
+.svc-user-fx-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.svc-user-fx-label i {
+    color: #f59e0b;
+    font-size: 1rem;
+}
+
+.svc-fx-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.svc-fx-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.svc-fx-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #475569;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    transition: background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.svc-fx-slider::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #f8fafc;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s ease;
+}
+
+.svc-fx-switch input:checked + .svc-fx-slider {
+    background: #f97316;
+    box-shadow: 0 0 10px rgba(249, 115, 22, 0.4);
+}
+
+.svc-fx-switch input:checked + .svc-fx-slider::before {
+    transform: translateX(20px);
+}
+
+.svc-showtime-card--paused {
+    opacity: 0.62;
+    border: 1px dashed rgba(245, 158, 11, 0.5) !important;
+    background: rgba(15, 23, 42, 0.72);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+    width: 100%;
+}
+
+.svc-showtime-card--paused:hover {
+    opacity: 0.85;
+    border-color: #f59e0b !important;
+}
+
+.svc-room-type--paused {
+    background: rgba(245, 158, 11, 0.16) !important;
+    color: #fbbf24 !important;
+    border: 1px solid rgba(245, 158, 11, 0.4) !important;
 }

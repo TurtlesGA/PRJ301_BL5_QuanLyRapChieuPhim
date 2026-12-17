@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
     "/auth/login",
     "/auth/register",
     "/auth/forgot-password",
-    "/auth/logout"
+    "/auth/logout",
+    "/auth/account-locked"
 })
 public class AuthController extends HttpServlet {
 
@@ -39,8 +40,13 @@ public class AuthController extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        if ("/auth/logout".equals(request.getServletPath())) {
+        String path = request.getServletPath();
+        if ("/auth/logout".equals(path)) {
             handleLogout(request, response);
+            return;
+        }
+        if ("/auth/account-locked".equals(path)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
         response.sendRedirect(request.getContextPath() + "/StarlightViewCinemaPRJ301");
@@ -80,7 +86,7 @@ public class AuthController extends HttpServlet {
             return;
         }
 
-        User user = userDAO.authenticate(identifier, password);
+        User user = userDAO.authenticateWithStatus(identifier, password);
         if (user == null) {
             LoginAttempt updated = loginAttempts.compute(attemptKey, (k, existing) -> {
                 LoginAttempt state = existing != null ? existing : new LoginAttempt();
@@ -105,6 +111,12 @@ public class AuthController extends HttpServlet {
             return;
         }
 
+        if (!user.isStatus()) {
+            JsonUtil.writeJson(response, 403,
+                    "{\"success\":false,\"accountLocked\":true,\"message\":\"Tài khoản của bạn đã bị quản trị viên khóa. Vui lòng liên hệ bộ phận hỗ trợ SVC!\"}");
+            return;
+        }
+
         loginAttempts.remove(attemptKey);
         HttpSession existingSession = request.getSession(false);
         HttpSession session;
@@ -116,8 +128,26 @@ public class AuthController extends HttpServlet {
         }
         session.setAttribute("currentUser", user);
 
+        String role = user.getRole() != null ? user.getRole().trim() : "";
+        String redirectUrl = "";
+        if ("ADMIN".equalsIgnoreCase(role)) {
+            redirectUrl = request.getContextPath() + "/admin/dashboard";
+        } else if ("STAFF".equalsIgnoreCase(role)) {
+            redirectUrl = request.getContextPath() + "/staff/checkin";
+        } else {
+            Object pending = session.getAttribute("postLoginRedirect");
+            session.removeAttribute("postLoginRedirect");
+            if (pending instanceof String) {
+                String pendingUrl = (String) pending;
+                if (pendingUrl.startsWith(request.getContextPath() + "/")) {
+                    redirectUrl = pendingUrl;
+                }
+            }
+        }
+
         String json = String.format(
-                "{\"success\":true,\"message\":\"Đăng nhập thành công!\",\"user\":{\"username\":\"%s\",\"fullName\":\"%s\",\"email\":\"%s\",\"role\":\"%s\"}}",
+                "{\"success\":true,\"message\":\"Đăng nhập thành công!\",\"redirectUrl\":\"%s\",\"user\":{\"username\":\"%s\",\"fullName\":\"%s\",\"email\":\"%s\",\"role\":\"%s\"}}",
+                JsonUtil.escape(redirectUrl),
                 JsonUtil.escape(user.getUsername()),
                 JsonUtil.escape(user.getFullName()),
                 JsonUtil.escape(user.getEmail()),

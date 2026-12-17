@@ -1,12 +1,11 @@
 package com.svc.controller;
 
 import com.svc.dao.BookingDAO;
-import com.svc.dao.ComboOrderDAO;
+import static com.svc.util.RequestParamUtil.trimOrEmpty;
 import com.svc.dao.TransactionDAO;
 import com.svc.dao.UserDAO;
 import com.svc.dao.WatchlistDAO;
 import com.svc.model.Booking;
-import com.svc.model.ComboOrder;
 import com.svc.model.TransactionRecord;
 import com.svc.model.User;
 import com.svc.util.JsonUtil;
@@ -40,7 +39,6 @@ public class AccountController extends HttpServlet {
     private final UserDAO userDAO = new UserDAO();
     private final TransactionDAO transactionDAO = new TransactionDAO();
     private final BookingDAO bookingDAO = new BookingDAO();
-    private final ComboOrderDAO comboOrderDAO = new ComboOrderDAO();
     private final WatchlistDAO watchlistDAO = new WatchlistDAO();
 
     @Override
@@ -95,17 +93,6 @@ public class AccountController extends HttpServlet {
             }
         }
 
-        List<ComboOrder> allComboOrders = comboOrderDAO.getOrdersByUserId(freshUser.getUserId());
-        List<ComboOrder> filteredComboOrders = new ArrayList<>();
-        for (ComboOrder co : allComboOrders) {
-            if ("PENDING".equalsIgnoreCase(co.getPaymentStatus())) {
-                pendingTicketCount++;
-            }
-            if ("ALL".equals(ticketStatus) || ticketStatus.equalsIgnoreCase(co.getPaymentStatus())) {
-                filteredComboOrders.add(co);
-            }
-        }
-
         int totalTickets = filteredBookings.size();
         int ticketTotalPages = Math.max(1, (int) Math.ceil((double) totalTickets / TICKETS_PAGE_SIZE));
         int ticketPage = "tickets".equals(tab) ? requestedPage : 1;
@@ -150,7 +137,6 @@ public class AccountController extends HttpServlet {
         request.setAttribute("accountUser", freshUser);
         request.setAttribute("activeAccountTab", tab);
         request.setAttribute("myBookings", pagedBookings);
-        request.setAttribute("myComboOrders", filteredComboOrders);
         request.setAttribute("ticketStatus", ticketStatus);
         request.setAttribute("pendingTicketCount", pendingTicketCount);
         request.setAttribute("ticketPage", ticketPage);
@@ -467,9 +453,5 @@ public class AccountController extends HttpServlet {
         }
 
         JsonUtil.writeJson(response, 400, "{\"success\":false,\"message\":\"Yêu cầu không hợp lệ!\"}");
-    }
-
-    private static String trimOrEmpty(String value) {
-        return value == null ? "" : value.trim();
     }
 }

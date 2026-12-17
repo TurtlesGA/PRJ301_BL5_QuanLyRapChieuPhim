@@ -292,9 +292,12 @@ public class ReviewController extends HttpServlet {
             String timeSuffix = elig.getEligibleAfter().isEmpty() ? "" : " (" + elig.getEligibleAfter() + ")";
             writeError(response, HttpServletResponse.SC_FORBIDDEN, "SHOWTIME_NOT_ENDED",
                     "Bạn đã mua vé phim này! Tính năng đánh giá sẽ mở sau khi suất chiếu kết thúc" + timeSuffix + ".");
+        } else if (BookingDAO.ReviewEligibility.WAITING_CHECKIN.equals(elig.getStatus())) {
+            writeError(response, HttpServletResponse.SC_FORBIDDEN, "CHECKIN_REQUIRED",
+                    "Vé của bạn chưa được nhân viên soát vào rạp. Tính năng đánh giá sẽ mở sau khi bạn vào rạp và xem xong phim.");
         } else {
             writeError(response, HttpServletResponse.SC_FORBIDDEN, "VERIFIED_VIEWER_REQUIRED",
-                    "Chỉ tài khoản đã mua vé và xem xong phim này mới được viết đánh giá.");
+                    "Chỉ tài khoản đã soát vé vào rạp và xem xong phim này mới được viết đánh giá.");
         }
         return false;
     }

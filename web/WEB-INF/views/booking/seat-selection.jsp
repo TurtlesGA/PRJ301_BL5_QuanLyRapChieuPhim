@@ -50,28 +50,38 @@
                 <c:forEach var="entry" items="${seatsByRow}">
                     <div class="svc-seat-row" data-row="${entry.key}">
                         <c:forEach var="seat" items="${entry.value}">
-                            <c:set var="seatUnavailable" value="${seat.booked or seat.lockedByOther}"/>
-                            <button type="button"
-                                    class="svc-seat-btn svc-seat--${seat.seatType.toLowerCase()} ${seat.booked ? 'is-booked' : (seat.lockedByOther ? 'is-locked-other' : '')}"
-                                    data-seat-id="${seat.seatId}"
-                                    data-row="${seat.seatRow}"
-                                    data-col="${seat.seatNumber}"
-                                    data-label="${seat.label}"
-                                    data-type="${seat.seatType}"
-                                    data-price="${showtime.basePrice + seat.priceModifier}"
-                                    ${seatUnavailable ? 'disabled' : ''}>
-                                <c:choose>
-                                    <c:when test="${seat.booked}">
-                                        <i class="ti ti-x"></i>
-                                    </c:when>
-                                    <c:when test="${seat.lockedByOther}">
-                                        <i class="ti ti-lock"></i>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <c:out value="${seat.label}"/>
-                                    </c:otherwise>
-                                </c:choose>
-                            </button>
+                            <c:choose>
+                                <c:when test="${seat.hidden}">
+                                    <span class="svc-seat-btn svc-seat--hidden" aria-hidden="true"></span>
+                                </c:when>
+                                <c:otherwise>
+                                    <c:set var="seatUnavailable" value="${seat.booked or seat.lockedByOther or not seat.active}"/>
+                                    <button type="button"
+                                            class="svc-seat-btn svc-seat--${seat.seatType.toLowerCase()} ${seat.booked ? 'is-booked' : (seat.lockedByOther ? 'is-locked-other' : (not seat.active ? 'is-disabled' : ''))}"
+                                            data-seat-id="${seat.seatId}"
+                                            data-row="${seat.seatRow}"
+                                            data-col="${seat.seatNumber}"
+                                            data-label="${seat.label}"
+                                            data-type="${seat.seatType}"
+                                            data-price="${showtime.basePrice + seat.priceModifier}"
+                                            ${seatUnavailable ? 'disabled' : ''}>
+                                        <c:choose>
+                                            <c:when test="${seat.booked}">
+                                                <i class="ti ti-x"></i>
+                                            </c:when>
+                                            <c:when test="${seat.lockedByOther}">
+                                                <i class="ti ti-lock"></i>
+                                            </c:when>
+                                            <c:when test="${not seat.active}">
+                                                <i class="ti ti-tool"></i>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <c:out value="${seat.label}"/>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </button>
+                                </c:otherwise>
+                            </c:choose>
                         </c:forEach>
                     </div>
                 </c:forEach>
@@ -87,6 +97,10 @@
             <div class="svc-legend-item">
                 <span class="svc-legend-swatch svc-swatch-locked"><i class="ti ti-lock"></i></span>
                 <span data-i18n="booking.legendLocked">Đang được giữ</span>
+            </div>
+            <div class="svc-legend-item">
+                <span class="svc-legend-swatch svc-swatch-disabled"><i class="ti ti-tool"></i></span>
+                <span data-i18n="booking.legendMaintenance">Bảo trì / Hỏng</span>
             </div>
             <div class="svc-legend-item">
                 <span class="svc-legend-swatch svc-swatch-selected"></span>
@@ -117,15 +131,30 @@
                               data-title-en="<c:out value='${rule.ruleNameEn}'/>">
                             <c:out value="${rule.ruleName}"/>
                         </span>
-                        (<fmt:formatNumber value="${rule.adjustmentValue}" type="number" groupingUsed="true"/>đ)
+                        <c:choose>
+                            <c:when test="${rule.adjustmentType == 'PERCENT'}">
+                                (${rule.adjustmentValue > 0 ? '+' : ''}<fmt:formatNumber value="${rule.adjustmentValue}" maxFractionDigits="1"/>%)
+                            </c:when>
+                            <c:otherwise>
+                                (${rule.adjustmentValue > 0 ? '+' : ''}<fmt:formatNumber value="${rule.adjustmentValue}" type="number" groupingUsed="true"/>đ)
+                            </c:otherwise>
+                        </c:choose>
                     </span>
                 </c:forEach>
             </div>
             <label class="svc-audience-picker">
                 <span data-i18n="booking.audienceLabel">Đối tượng:</span>
                 <select id="svcAudienceSelect" class="svc-audience-select">
-                    <option value="STANDARD" data-i18n="booking.audienceStandard">Người lớn (Chuẩn)</option>
-                    <option value="U22_STUDENT" data-i18n="booking.audienceU22">U22 / Học sinh - Sinh viên (<fmt:formatNumber value="${pricingBreakdown.u22DiscountAmount}" type="number" groupingUsed="true"/>đ)</option>
+                    <option value="STANDARD" data-adj="0" data-i18n="booking.audienceStandard">Người lớn (Chuẩn)</option>
+                    <c:forEach var="opt" items="${pricingBreakdown.audienceOptions}">
+                        <option value="<c:out value='${opt.code}'/>"
+                                data-adj="${opt.adjustmentAmount}"
+                                class="svc-movie-title"
+                                data-title-vi="<c:out value='${opt.nameVi}'/> (${opt.adjustmentAmount > 0 ? '+' : ''}<fmt:formatNumber value='${opt.adjustmentAmount}' type='number' groupingUsed='true'/>đ)"
+                                data-title-en="<c:out value='${opt.nameEn}'/> (${opt.adjustmentAmount > 0 ? '+' : ''}<fmt:formatNumber value='${opt.adjustmentAmount}' type='number' groupingUsed='true'/>đ)">
+                            <c:out value="${opt.nameVi}"/> (${opt.adjustmentAmount > 0 ? '+' : ''}<fmt:formatNumber value="${opt.adjustmentAmount}" type="number" groupingUsed="true"/>đ)
+                        </option>
+                    </c:forEach>
                 </select>
             </label>
         </div>
@@ -145,6 +174,10 @@
                     <span data-i18n="booking.totalLabel">Tổng tiền:</span>
                     <strong id="svcSelectedTotalText" style="color: var(--svc-gold);">0đ</strong>
                 </div>
+                <div id="svcMinPriceNote" style="display: none; font-size: 0.78rem; color: #fbbf24; margin-top: 2px;">
+                    <i class="ti ti-info-circle"></i>
+                    <span data-i18n="booking.minPriceApplied">Đã áp dụng giá vé tối thiểu 45.000đ/vé</span>
+                </div>
             </div>
 
             <div class="svc-seat-summary-actions">
@@ -155,5 +188,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=6"></script>
+<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=9"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

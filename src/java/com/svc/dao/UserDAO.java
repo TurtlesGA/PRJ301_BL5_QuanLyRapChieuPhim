@@ -12,11 +12,16 @@ public class UserDAO {
     private final DBContext dbContext = new DBContext();
 
     public User authenticate(String identifier, String password) {
+        User user = authenticateWithStatus(identifier, password);
+        return (user != null && user.isStatus()) ? user : null;
+    }
+
+    public User authenticateWithStatus(String identifier, String password) {
         if (identifier == null || password == null) {
             return null;
         }
         String sql = "SELECT user_id, username, password, full_name, email, phone, role, status, created_at "
-                + "FROM Users WHERE (username = ? OR email = ?) AND password = ? AND status = 1";
+                + "FROM Users WHERE (username = ? OR email = ?) AND password = ?";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, identifier.trim());

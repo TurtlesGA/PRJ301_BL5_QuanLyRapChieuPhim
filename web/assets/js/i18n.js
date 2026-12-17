@@ -2,7 +2,7 @@
     'use strict';
 
     const STORAGE_KEY = 'svc_lang';
-    const DICT_CACHE_PREFIX = 'svc_i18n_v25_';
+    const DICT_CACHE_PREFIX = 'svc_i18n_v27_';
     let currentLang = 'vi';
     const dictionaries = {};
 
@@ -27,7 +27,7 @@
 
     async function loadDict(lang) {
         if (dictionaries[lang]) return dictionaries[lang];
-        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=25';
+        const url = getContextPath() + '/assets/i18n/' + lang + '.json?v=27';
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -57,6 +57,11 @@
         document.querySelectorAll('.svc-movie-desc').forEach(el => {
             const vi = el.getAttribute('data-desc-vi');
             const en = el.getAttribute('data-desc-en');
+            if (vi && en) el.textContent = isEn ? en : vi;
+        });
+        document.querySelectorAll('.svc-bilingual-msg').forEach(el => {
+            const vi = el.getAttribute('data-msg-vi');
+            const en = el.getAttribute('data-msg-en');
             if (vi && en) el.textContent = isEn ? en : vi;
         });
         document.querySelectorAll('.svc-room-name').forEach(el => {

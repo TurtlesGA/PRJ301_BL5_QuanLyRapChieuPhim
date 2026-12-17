@@ -47,6 +47,10 @@
         <location>/WEB-INF/views/error/400.jsp</location>
     </error-page>
     <error-page>
+        <error-code>401</error-code>
+        <location>/WEB-INF/views/error/401.jsp</location>
+    </error-page>
+    <error-page>
         <error-code>403</error-code>
         <location>/WEB-INF/views/error/403.jsp</location>
     </error-page>
@@ -55,8 +59,16 @@
         <location>/WEB-INF/views/error/404.jsp</location>
     </error-page>
     <error-page>
+        <error-code>405</error-code>
+        <location>/WEB-INF/views/error/405.jsp</location>
+    </error-page>
+    <error-page>
         <error-code>500</error-code>
         <location>/WEB-INF/views/error/500.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>503</error-code>
+        <location>/WEB-INF/views/error/503.jsp</location>
     </error-page>
     <error-page>
         <exception-type>java.lang.Throwable</exception-type>

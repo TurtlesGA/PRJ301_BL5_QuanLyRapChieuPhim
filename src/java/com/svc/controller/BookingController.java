@@ -61,14 +61,14 @@ public class BookingController extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         disableCache(response);
-        String path = request.getServletPath();
-        if ("/booking/showtimes".equals(path)) {
-            handleShowtimes(request, response);
+        User user = requireLogin(request, response);
+        if (user == null) {
             return;
         }
 
-        User user = requireLogin(request, response);
-        if (user == null) {
+        String path = request.getServletPath();
+        if ("/booking/showtimes".equals(path)) {
+            handleShowtimes(request, response);
             return;
         }
 
@@ -105,6 +105,12 @@ public class BookingController extends HttpServlet {
         HttpSession session = request.getSession(false);
         User user = session != null ? (User) session.getAttribute("currentUser") : null;
         if (user == null) {
+            if ("GET".equalsIgnoreCase(request.getMethod())) {
+                String query = request.getQueryString();
+                String requestedUrl = request.getRequestURI()
+                        + (query != null && !query.isBlank() ? "?" + query : "");
+                request.getSession(true).setAttribute("postLoginRedirect", requestedUrl);
+            }
             response.sendRedirect(request.getContextPath() + "/StarlightViewCinemaPRJ301?openLogin=1");
             return null;
         }
@@ -136,7 +142,11 @@ public class BookingController extends HttpServlet {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
         if (showtime == null) {
-            response.sendRedirect(request.getContextPath() + "/movies?status=NOW_SHOWING");
+            int movieId = showtimeId > 0 ? showtimeDAO.getMovieIdByShowtimeId(showtimeId) : -1;
+            String target = movieId > 0
+                    ? ("/booking/showtimes?movieId=" + movieId + "&notice=maintenance")
+                    : "/movies?status=NOW_SHOWING&notice=maintenance";
+            response.sendRedirect(request.getContextPath() + target);
             return;
         }
 
@@ -149,7 +159,11 @@ public class BookingController extends HttpServlet {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
         if (showtime == null) {
-            response.sendRedirect(request.getContextPath() + "/movies?status=NOW_SHOWING");
+            int movieId = showtimeId > 0 ? showtimeDAO.getMovieIdByShowtimeId(showtimeId) : -1;
+            String target = movieId > 0
+                    ? ("/booking/showtimes?movieId=" + movieId + "&notice=maintenance")
+                    : "/movies?status=NOW_SHOWING&notice=maintenance";
+            response.sendRedirect(request.getContextPath() + target);
             return;
         }
 
@@ -214,7 +228,11 @@ public class BookingController extends HttpServlet {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
         if (showtime == null) {
-            response.sendRedirect(request.getContextPath() + "/movies?status=NOW_SHOWING");
+            int movieId = showtimeId > 0 ? showtimeDAO.getMovieIdByShowtimeId(showtimeId) : -1;
+            String target = movieId > 0
+                    ? ("/booking/showtimes?movieId=" + movieId + "&notice=maintenance")
+                    : "/movies?status=NOW_SHOWING&notice=maintenance";
+            response.sendRedirect(request.getContextPath() + target);
             return;
         }
 
@@ -273,7 +291,11 @@ public class BookingController extends HttpServlet {
         int showtimeId = parseIntSafe(request.getParameter("showtimeId"), -1);
         Showtime showtime = showtimeId > 0 ? showtimeDAO.getShowtimeById(showtimeId) : null;
         if (showtime == null) {
-            response.sendRedirect(request.getContextPath() + "/movies?status=NOW_SHOWING");
+            int movieId = showtimeId > 0 ? showtimeDAO.getMovieIdByShowtimeId(showtimeId) : -1;
+            String target = movieId > 0
+                    ? ("/booking/showtimes?movieId=" + movieId + "&notice=maintenance")
+                    : "/movies?status=NOW_SHOWING&notice=maintenance";
+            response.sendRedirect(request.getContextPath() + target);
             return;
         }
 

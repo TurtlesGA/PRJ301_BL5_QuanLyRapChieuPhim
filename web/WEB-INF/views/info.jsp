@@ -12,8 +12,6 @@
                 <nav class="svc-info-nav">
                     <a href="${pageContext.request.contextPath}/info?page=about" data-info-page="about"
                        class="svc-info-nav-link ${activeInfoPage == 'about' ? 'active' : ''}" data-i18n="footer.about">Giới Thiệu</a>
-                    <a href="${pageContext.request.contextPath}/info?page=online-utils" data-info-page="online-utils"
-                       class="svc-info-nav-link ${activeInfoPage == 'online-utils' ? 'active' : ''}" data-i18n="footer.onlineUtils">Tiện Ích Online</a>
                     <a href="${pageContext.request.contextPath}/info?page=careers" data-info-page="careers"
                        class="svc-info-nav-link ${activeInfoPage == 'careers' ? 'active' : ''}" data-i18n="footer.careers">Tuyển Dụng</a>
                     <a href="${pageContext.request.contextPath}/info?page=ads" data-info-page="ads"
@@ -39,87 +37,225 @@
             <!-- SHARP-EDGE RIGHT CONTENT PANE (Zero-reload SPA switching) -->
             <article class="svc-info-article" id="svcInfoArticle">
                 <section class="svc-info-panel ${activeInfoPage == 'about' ? 'active' : ''}" data-info-panel="about">
-                    <jsp:include page="/WEB-INF/views/info/about.jsp"/>
-                </section>
-
-                <section class="svc-info-panel ${activeInfoPage == 'online-utils' ? 'active' : ''}" data-info-panel="online-utils">
-                    <header class="svc-info-header">
-                        <span class="svc-info-kicker">DIGITAL SERVICES</span>
-                        <h1 class="svc-info-title" data-i18n="footer.onlineUtils">Tiện Ích Online</h1>
-                    </header>
-                    <div class="svc-info-prose">
-                        <div class="svc-lang-vi">
-                            <p>Hệ thống đặt vé trực tuyến SVC cho phép khách hàng tra cứu lịch chiếu theo thời gian thực, chọn chính xác vị trí ghế (Standard, VIP, Couple) và nhận mã vé điện tử tức thì.</p>
-                            <div class="svc-info-grid-blocks">
-                                <div class="svc-info-block">
-                                    <h3>Đặt Vé Nhanh 60 Giây</h3>
-                                    <p>Chọn phim, rạp và ghế ngồi yêu thích ngay trên trình duyệt mà không cần xếp hàng tại quầy.</p>
-                                </div>
-                                <div class="svc-info-block">
-                                    <h3>Tích Điểm Thành Viên</h3>
-                                    <p>Mỗi giao dịch trực tuyến được ghi nhận tự động vào tài khoản Thành viên SVC để đổi quà và ưu đãi.</p>
-                                </div>
+                    <c:set var="cp" value="${customInfoPages['about']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
                             </div>
-                        </div>
-                        <div class="svc-lang-en">
-                            <p>SVC's online booking system lets guests browse real-time showtimes, pick exact seats (Standard, VIP, Couple), and receive instant digital e-tickets.</p>
-                            <div class="svc-info-grid-blocks">
-                                <div class="svc-info-block">
-                                    <h3>60-Second Fast Booking</h3>
-                                    <p>Select your favorite movie, cinema, and seats directly in your browser without queuing at the box office.</p>
-                                </div>
-                                <div class="svc-info-block">
-                                    <h3>Earn Member Points</h3>
-                                    <p>Every online transaction is automatically credited to your SVC Membership account for rewards and perks.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/about.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'careers' ? 'active' : ''}" data-info-panel="careers">
-                    <jsp:include page="/WEB-INF/views/info/careers.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['careers']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/careers.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'ads' ? 'active' : ''}" data-info-panel="ads">
-                    <header class="svc-info-header">
-                        <span class="svc-info-kicker">MEDIA &amp; ADVERTISING</span>
-                        <h1 class="svc-info-title" data-i18n="footer.ads">Liên Hệ Quảng Cáo SVC</h1>
-                    </header>
-                    <div class="svc-info-prose">
-                        <div class="svc-lang-vi">
-                            <p>Tiếp cận hàng triệu lượt khán giả yêu điện ảnh mỗi tháng thông qua hệ thống màn hình LED sảnh chờ, TVC trước giờ chiếu và sự kiện ra mắt phim tại SVC.</p>
-                            <p><strong>Liên hệ bộ phận Kinh doanh Quảng cáo:</strong> ads@svc.vn · Hotline: 1900 6017 (Nhánh 2).</p>
-                        </div>
-                        <div class="svc-lang-en">
-                            <p>Reach millions of moviegoers every month through lobby LED displays, pre-show TVCs, and film premiere events at SVC Cinemas.</p>
-                            <p><strong>Media Sales Contact:</strong> ads@svc.vn · Hotline: 1900 6017 (Ext. 2).</p>
-                        </div>
-                    </div>
+                    <c:set var="cp" value="${customInfoPages['ads']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">MEDIA &amp; ADVERTISING</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">MEDIA &amp; ADVERTISING</span>
+                                <h1 class="svc-info-title" data-i18n="footer.ads">Liên Hệ Quảng Cáo SVC</h1>
+                            </header>
+                            <div class="svc-info-prose">
+                                <div class="svc-lang-vi">
+                                    <p>Tiếp cận hàng triệu lượt khán giả yêu điện ảnh mỗi tháng thông qua hệ thống màn hình LED sảnh chờ, TVC trước giờ chiếu và sự kiện ra mắt phim tại SVC.</p>
+                                    <p><strong>Liên hệ bộ phận Kinh doanh Quảng cáo:</strong> ads@svc.vn · Hotline: 1900 6017 (Nhánh 2).</p>
+                                </div>
+                                <div class="svc-lang-en">
+                                    <p>Reach millions of moviegoers every month through lobby LED displays, pre-show TVCs, and film premiere events at SVC Cinemas.</p>
+                                    <p><strong>Media Sales Contact:</strong> ads@svc.vn · Hotline: 1900 6017 (Ext. 2).</p>
+                                </div>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'partners' ? 'active' : ''}" data-info-panel="partners">
-                    <jsp:include page="/WEB-INF/views/info/partners.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['partners']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/partners.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'terms' ? 'active' : ''}" data-info-panel="terms">
-                    <jsp:include page="/WEB-INF/views/info/terms.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['terms']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/terms.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'transaction-terms' ? 'active' : ''}" data-info-panel="transaction-terms">
-                    <jsp:include page="/WEB-INF/views/info/transaction-terms.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['transaction-terms']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/transaction-terms.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'payment-policy' ? 'active' : ''}" data-info-panel="payment-policy">
-                    <jsp:include page="/WEB-INF/views/info/payment-policy.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['payment-policy']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/payment-policy.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'privacy-policy' ? 'active' : ''}" data-info-panel="privacy-policy">
-                    <jsp:include page="/WEB-INF/views/info/privacy-policy.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['privacy-policy']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/privacy-policy.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'theater-rules' ? 'active' : ''}" data-info-panel="theater-rules">
-                    <jsp:include page="/WEB-INF/views/info/theater-rules.jsp"/>
+                    <c:set var="cp" value="${customInfoPages['theater-rules']}"/>
+                    <c:choose>
+                        <c:when test="${not empty cp}">
+                            <header class="svc-info-header">
+                                <span class="svc-info-kicker">STARLIGHT VIEW CINEMA</span>
+                                <h1 class="svc-info-title">
+                                    <span class="svc-lang-vi"><c:out value="${cp.titleVi}"/></span>
+                                    <span class="svc-lang-en"><c:out value="${cp.titleEn}"/></span>
+                                </h1>
+                            </header>
+                            <c:if test="${not empty cp.heroImageUrl}">
+                                <div class="svc-info-hero"><img src="<c:out value='${cp.heroImageUrl}'/>" alt="<c:out value='${cp.titleVi}'/>" loading="lazy"></div>
+                            </c:if>
+                            <div class="svc-info-prose" style="white-space: pre-line;">
+                                <div class="svc-lang-vi"><c:out value="${cp.contentVi}"/></div>
+                                <div class="svc-lang-en"><c:out value="${cp.contentEn}"/></div>
+                            </div>
+                        </c:when>
+                        <c:otherwise><jsp:include page="/WEB-INF/views/info/theater-rules.jsp"/></c:otherwise>
+                    </c:choose>
                 </section>
 
                 <section class="svc-info-panel ${activeInfoPage == 'faq' ? 'active' : ''}" data-info-panel="faq">

@@ -19,10 +19,36 @@
         return 0;
     }
 
+    function isLoggedIn() {
+        return Boolean(document.getElementById('svcUserMenu'));
+    }
+
+    function requireLoginModal(targetHref) {
+        if (targetHref) {
+            window.__svcPendingRedirectUrl = targetHref;
+        }
+        const loginTrigger = document.querySelector('[data-open-auth="login"]');
+        if (loginTrigger) {
+            loginTrigger.click();
+        } else {
+            window.location.href = ctx() + '/StarlightViewCinemaPRJ301?openLogin=1';
+        }
+    }
+
     function setupAgeWarningLinks() {
         document.addEventListener('click', (e) => {
-            const link = e.target.closest('a[data-age-rating]');
+            const link = e.target.closest('a[href]');
             if (!link) return;
+
+            const rawHref = link.getAttribute('href') || '';
+            const isBookingLink = rawHref.includes('/booking/');
+            if (isBookingLink && !isLoggedIn()) {
+                e.preventDefault();
+                requireLoginModal(link.href);
+                return;
+            }
+
+            if (!link.hasAttribute('data-age-rating')) return;
 
             const rating = link.getAttribute('data-age-rating') || '';
             const minAge = parseMinAge(rating);
@@ -110,8 +136,38 @@
         });
     }
 
+    function setupClickableMovieCards() {
+        document.addEventListener('click', (e) => {
+            if (e.button !== 0) return;
+            const sel = window.getSelection ? window.getSelection().toString().trim() : '';
+            if (sel) return;
+
+            const card = e.target.closest('.svc-movie-card');
+            if (!card) return;
+            if (e.target.closest('a, button, input, select, textarea, label')) return;
+
+            const targetLink = card.querySelector('a.svc-card-box-btn--primary[href]')
+                || card.querySelector('a.svc-card-box-btn[href]')
+                || card.querySelector('a[href]');
+            if (!targetLink) return;
+
+            if (!isLoggedIn()) {
+                e.preventDefault();
+                requireLoginModal(targetLink.href);
+                return;
+            }
+
+            if (e.ctrlKey || e.metaKey) {
+                window.open(targetLink.href, '_blank', 'noopener');
+            } else {
+                targetLink.click();
+            }
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         setupAgeWarningLinks();
         setupWatchlistButtons();
+        setupClickableMovieCards();
     });
 })();

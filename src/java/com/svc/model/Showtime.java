@@ -3,6 +3,8 @@ package com.svc.model;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.Time;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 public class Showtime {
 
@@ -21,6 +23,7 @@ public class Showtime {
     private Time endTime;
     private BigDecimal basePrice;
     private String status;
+    private boolean roomActive = true;
     private int totalSeats;
     private int availableSeats;
 
@@ -142,6 +145,28 @@ public class Showtime {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public boolean isRoomActive() {
+        return roomActive;
+    }
+
+    public void setRoomActive(boolean roomActive) {
+        this.roomActive = roomActive;
+    }
+
+    public boolean isExpired() {
+        if (showDate == null) {
+            return false;
+        }
+        LocalTime refTime = (endTime != null)
+                ? endTime.toLocalTime()
+                : (startTime != null ? startTime.toLocalTime() : LocalTime.MAX);
+        return !LocalDateTime.of(showDate.toLocalDate(), refTime).isAfter(LocalDateTime.now());
+    }
+
+    public boolean isBookable() {
+        return "OPEN".equalsIgnoreCase(status) && roomActive && !isExpired();
     }
 
     public int getTotalSeats() {

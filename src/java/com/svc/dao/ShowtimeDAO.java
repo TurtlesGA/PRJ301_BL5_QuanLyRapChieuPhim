@@ -13,7 +13,7 @@ public class ShowtimeDAO {
 
     private static final String BASE_SQL =
             "SELECT s.showtime_id, s.movie_id, s.room_id, s.show_date, s.start_time, s.end_time, s.base_price, s.status, "
-            + "r.room_name, r.room_type, (r.total_rows * r.total_cols) AS total_seats, "
+            + "r.room_name, r.room_type, r.status AS room_status, (r.total_rows * r.total_cols) AS total_seats, "
             + "m.title AS movie_title, COALESCE(mt.title, m.english_title, m.title) AS movie_en_title, "
             + "m.poster_url, m.age_rating, m.duration, "
             + "((r.total_rows * r.total_cols) - ("
@@ -30,7 +30,7 @@ public class ShowtimeDAO {
 
     public List<Showtime> getUpcomingShowtimesByMovieId(int movieId) {
         String sql = BASE_SQL
-                + "WHERE s.movie_id = ? AND s.status = 'OPEN' AND s.show_date >= CAST(GETDATE() AS DATE) "
+                + "WHERE s.movie_id = ? AND s.show_date >= CAST(GETDATE() AS DATE) "
                 + "ORDER BY s.show_date ASC, r.room_type ASC, s.start_time ASC";
         List<Showtime> list = new ArrayList<>();
         try (Connection conn = dbContext.getConnection();
@@ -48,7 +48,9 @@ public class ShowtimeDAO {
     }
 
     public Showtime getShowtimeById(int showtimeId) {
-        String sql = BASE_SQL + "WHERE s.showtime_id = ? AND s.status = 'OPEN'";
+        String sql = BASE_SQL + "WHERE s.showtime_id = ? AND s.status = 'OPEN' AND r.status = 1 "
+                + "AND (s.show_date > CAST(GETDATE() AS DATE) "
+                + "OR (s.show_date = CAST(GETDATE() AS DATE) AND s.end_time > CAST(GETDATE() AS TIME)))";
         try (Connection conn = dbContext.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, showtimeId);
@@ -63,6 +65,22 @@ public class ShowtimeDAO {
         return null;
     }
 
+    public int getMovieIdByShowtimeId(int showtimeId) {
+        String sql = "SELECT movie_id FROM Showtimes WHERE showtime_id = ?";
+        try (Connection conn = dbContext.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, showtimeId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
+
     private Showtime mapShowtime(ResultSet rs) throws SQLException {
         Showtime st = new Showtime();
         st.setShowtimeId(rs.getInt("showtime_id"));
@@ -70,6 +88,7 @@ public class ShowtimeDAO {
         st.setRoomId(rs.getInt("room_id"));
         st.setRoomName(rs.getNString("room_name"));
         st.setRoomType(rs.getString("room_type"));
+        st.setRoomActive(rs.getBoolean("room_status"));
         st.setMovieTitle(rs.getNString("movie_title"));
         st.setMovieEnTitle(rs.getNString("movie_en_title"));
         st.setMoviePoster(rs.getString("poster_url"));

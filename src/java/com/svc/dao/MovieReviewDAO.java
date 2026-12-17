@@ -26,6 +26,7 @@ public class MovieReviewDAO {
                 + " THEN 1 ELSE 0 END AS liked_by_me, "
                 + "CASE WHEN EXISTS (SELECT 1 FROM Bookings b JOIN Showtimes s ON b.showtime_id = s.showtime_id "
                 + " WHERE b.user_id = mr.user_id AND s.movie_id = mr.movie_id AND b.payment_status = 'PAID' "
+                + " AND b.checked_in = 1 "
                 + " AND DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS TIME), s.end_time), CAST(s.show_date AS DATETIME)) <= GETDATE()) "
                 + " THEN 1 ELSE 0 END AS verified_viewer "
                 + "FROM MovieReviews mr "
@@ -66,23 +67,6 @@ public class MovieReviewDAO {
             e.printStackTrace();
         }
         return null;
-    }
-
-    public double getAverageRating(int movieId) {
-        String sql = "SELECT COALESCE(CAST(AVG(CAST(rating AS DECIMAL(3,2))) AS DECIMAL(3,1)), 0) "
-                + "FROM MovieReviews WHERE movie_id = ?";
-        try (Connection conn = dbContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, movieId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getDouble(1);
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return 0.0;
     }
 
     public int getReviewCount(int movieId) {

@@ -13,6 +13,7 @@ public class Seat {
     private boolean booked;
     private boolean lockedByOther;
     private boolean lockedByMe;
+    private boolean active = true;
 
     public int getSeatId() {
         return seatId;
@@ -88,5 +89,17 @@ public class Seat {
 
     public String getLabel() {
         return getSeatRow() + seatNumber;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public boolean isHidden() {
+        return "HIDDEN".equalsIgnoreCase(seatType);
     }
 }

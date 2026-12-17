@@ -16,12 +16,21 @@
     if (errCode == 400) {
         errTitle = "Bad Request";
         errDesc = "The request could not be understood due to invalid parameters. Please check and try again.";
+    } else if (errCode == 401) {
+        errTitle = "Unauthorized";
+        errDesc = "Authentication is required to access this resource. Please sign in and try again.";
     } else if (errCode == 403) {
         errTitle = "Access Denied";
         errDesc = "You do not have permission to access this page or resource. Please sign in with an authorized account.";
     } else if (errCode == 404) {
         errTitle = "Page Not Found";
         errDesc = "The page you are looking for does not exist, was moved, or the showtime/movie is no longer available.";
+    } else if (errCode == 405) {
+        errTitle = "Method Not Allowed";
+        errDesc = "The request method is not supported for this endpoint. Please return to the previous page or home.";
+    } else if (errCode == 503) {
+        errTitle = "Service Unavailable";
+        errDesc = "The server is temporarily unavailable due to maintenance or high load. Please try again in a moment.";
     } else {
         errTitle = "Internal Server Error";
         errDesc = "Something went wrong on our server. Please try again in a moment.";
@@ -168,11 +177,14 @@
 
 <main class="svc-err-main">
     <div class="svc-err-content">
-        <div class="svc-err-icon ${resolvedErrCode == '500' or resolvedErrCode == '403' ? 'is-danger' : ''}">
+        <div class="svc-err-icon ${resolvedErrCode == '500' or resolvedErrCode == '503' or resolvedErrCode == '403' ? 'is-danger' : ''}">
             <c:choose>
                 <c:when test="${resolvedErrCode == '400'}"><i class="ti ti-alert-triangle"></i></c:when>
+                <c:when test="${resolvedErrCode == '401'}"><i class="ti ti-user-off"></i></c:when>
                 <c:when test="${resolvedErrCode == '403'}"><i class="ti ti-lock"></i></c:when>
                 <c:when test="${resolvedErrCode == '404'}"><i class="ti ti-movie-off"></i></c:when>
+                <c:when test="${resolvedErrCode == '405'}"><i class="ti ti-ban"></i></c:when>
+                <c:when test="${resolvedErrCode == '503'}"><i class="ti ti-tool"></i></c:when>
                 <c:otherwise><i class="ti ti-server-off"></i></c:otherwise>
             </c:choose>
         </div>

@@ -2,50 +2,101 @@
     'use strict';
 
     document.addEventListener('DOMContentLoaded', () => {
+        initDesktopHero();
+        initMobileHeroCoverflow();
+    });
+
+    function initDesktopHero() {
+        const shell = document.getElementById('svcHeroShell');
         const hero = document.getElementById('svcHeroCarousel');
         if (!hero) return;
 
         const slides = Array.from(hero.querySelectorAll('.svc-hero-slide'));
-        const dots = Array.from(hero.querySelectorAll('.svc-hero-dot'));
+        const thumbs = Array.from(document.querySelectorAll('#svcHeroThumbs .svc-hero-thumb'));
+        const thumbsContainer = document.getElementById('svcHeroThumbs');
         const prevBtn = document.getElementById('svcHeroPrev');
         const nextBtn = document.getElementById('svcHeroNext');
+        const progressBar = document.getElementById('svcHeroProgressBar');
 
         if (slides.length <= 1) return;
 
         let index = 0;
-        let timer = null;
+
+        function centerActiveThumb() {
+            const activeThumb = thumbs[index];
+            if (!thumbsContainer || !activeThumb) return;
+            const targetLeft = activeThumb.offsetLeft - (thumbsContainer.clientWidth / 2) + (activeThumb.offsetWidth / 2);
+            thumbsContainer.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+        }
 
         function goTo(nextIndex) {
             index = (nextIndex + slides.length) % slides.length;
             slides.forEach((s, i) => s.classList.toggle('active', i === index));
-            dots.forEach((d, i) => d.classList.toggle('active', i === index));
+            thumbs.forEach((t, i) => t.classList.toggle('active', i === index));
+            centerActiveThumb();
         }
 
-        function startAuto() {
-            stopAuto();
-            timer = setInterval(() => goTo(index + 1), 6000);
+        function resetProgress() {
+            if (!progressBar) return;
+            progressBar.classList.remove('is-running');
+            void progressBar.offsetWidth;
+            progressBar.classList.add('is-running');
         }
 
-        function stopAuto() {
-            if (timer) {
-                clearInterval(timer);
-                timer = null;
-            }
+        function pauseProgress() {
+            if (shell) shell.classList.add('is-paused');
         }
 
-        if (prevBtn) prevBtn.addEventListener('click', () => { goTo(index - 1); startAuto(); });
-        if (nextBtn) nextBtn.addEventListener('click', () => { goTo(index + 1); startAuto(); });
+        function resumeAndResetProgress() {
+            if (shell) shell.classList.remove('is-paused');
+            resetProgress();
+        }
 
-        dots.forEach((dot, i) => {
-            dot.addEventListener('click', () => { goTo(i); startAuto(); });
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+                goTo(index - 1);
+                resetProgress();
+            });
+        }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                goTo(index + 1);
+                resetProgress();
+            });
+        }
+
+        thumbs.forEach((thumb, i) => {
+            thumb.addEventListener('mouseenter', () => {
+                if (i !== index) {
+                    goTo(i);
+                }
+                resetProgress();
+                pauseProgress();
+            });
+            thumb.addEventListener('click', () => {
+                goTo(i);
+                resetProgress();
+                pauseProgress();
+            });
         });
 
-        hero.addEventListener('mouseenter', stopAuto);
-        hero.addEventListener('mouseleave', startAuto);
+        if (progressBar) {
+            progressBar.addEventListener('animationend', () => {
+                goTo(index + 1);
+                resetProgress();
+            });
+        }
 
-        startAuto();
-        initMobileHeroCoverflow();
-    });
+        const hoverTarget = shell || hero;
+        hoverTarget.addEventListener('mouseenter', pauseProgress);
+        hoverTarget.addEventListener('mouseleave', resumeAndResetProgress);
+        hoverTarget.addEventListener('pointerdown', pauseProgress);
+        hoverTarget.addEventListener('dragstart', (e) => e.preventDefault());
+        hoverTarget.addEventListener('selectstart', (e) => e.preventDefault());
+        hoverTarget.addEventListener('copy', (e) => e.preventDefault());
+
+        resetProgress();
+    }
 
     function initMobileHeroCoverflow() {
         const root = document.getElementById('svcMobileHero');

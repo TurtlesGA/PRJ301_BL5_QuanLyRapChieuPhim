@@ -70,6 +70,7 @@ public class BookingDAO {
 
     public static class ReviewEligibility {
         public static final String ELIGIBLE = "ELIGIBLE";
+        public static final String WAITING_CHECKIN = "WAITING_CHECKIN";
         public static final String WAITING_SHOWTIME = "WAITING_SHOWTIME";
         public static final String NO_TICKET = "NO_TICKET";
 
@@ -97,11 +98,15 @@ public class BookingDAO {
         String endedSql = "SELECT COUNT(*) FROM Bookings b "
                 + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
                 + "WHERE b.user_id = ? AND s.movie_id = ? AND b.payment_status = 'PAID' "
+                + "AND b.checked_in = 1 "
                 + "AND DATEADD(SECOND, DATEDIFF(SECOND, CAST('00:00:00' AS TIME), s.end_time), CAST(s.show_date AS DATETIME)) <= GETDATE()";
-        String nextSql = "SELECT TOP 1 s.show_date, s.end_time FROM Bookings b "
+        String checkedInSql = "SELECT TOP 1 s.show_date, s.end_time FROM Bookings b "
                 + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
-                + "WHERE b.user_id = ? AND s.movie_id = ? AND b.payment_status = 'PAID' "
+                + "WHERE b.user_id = ? AND s.movie_id = ? AND b.payment_status = 'PAID' AND b.checked_in = 1 "
                 + "ORDER BY s.show_date ASC, s.end_time ASC";
+        String unCheckedSql = "SELECT COUNT(*) FROM Bookings b "
+                + "JOIN Showtimes s ON b.showtime_id = s.showtime_id "
+                + "WHERE b.user_id = ? AND s.movie_id = ? AND b.payment_status = 'PAID' AND b.checked_in = 0";
         try (Connection conn = dbContext.getConnection()) {
             try (PreparedStatement ps = conn.prepareStatement(endedSql)) {
                 ps.setInt(1, userId);
@@ -112,7 +117,7 @@ public class BookingDAO {
                     }
                 }
             }
-            try (PreparedStatement ps = conn.prepareStatement(nextSql)) {
+            try (PreparedStatement ps = conn.prepareStatement(checkedInSql)) {
                 ps.setInt(1, userId);
                 ps.setInt(2, movieId);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -125,6 +130,15 @@ public class BookingDAO {
                             formatted = ldt.format(DateTimeFormatter.ofPattern("HH:mm - dd/MM/yyyy"));
                         }
                         return new ReviewEligibility(ReviewEligibility.WAITING_SHOWTIME, formatted);
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(unCheckedSql)) {
+                ps.setInt(1, userId);
+                ps.setInt(2, movieId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        return new ReviewEligibility(ReviewEligibility.WAITING_CHECKIN, "");
                     }
                 }
             }
@@ -167,8 +181,11 @@ public class BookingDAO {
 
         String priceSql = "SELECT s.base_price, se.seat_id, se.price_modifier "
                 + "FROM Showtimes s "
+                + "JOIN Rooms r ON r.room_id = s.room_id "
                 + "JOIN Seats se ON se.room_id = s.room_id "
-                + "WHERE s.showtime_id = ? AND se.seat_id IN (" + placeholders + ")";
+                + "WHERE s.showtime_id = ? AND s.status = 'OPEN' AND r.status = 1 "
+                + "AND ISNULL(se.status, 1) = 1 AND se.seat_type <> 'HIDDEN' "
+                + "AND se.seat_id IN (" + placeholders + ")";
 
         String insertBookingSql = "INSERT INTO Bookings (user_id, showtime_id, booking_code, total_amount, payment_status, payment_method) "
                 + "VALUES (?, ?, ?, ?, 'PENDING', ?)";

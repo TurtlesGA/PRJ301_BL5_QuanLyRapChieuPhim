@@ -164,10 +164,26 @@
                             loginLockTimer = null;
                         }
                         setLoginSubmitDisabled(false);
+                        try { localStorage.removeItem('svc_admin_nav_groups'); } catch (e) {}
                         showAlert('svcLoginAlert', data.message, 'success');
-                        const nextUrl = new URL(window.location.href);
-                        nextUrl.searchParams.delete('openLogin');
-                        setTimeout(() => { window.location.href = nextUrl.toString(); }, 450);
+                        let targetUrl = data.redirectUrl || '';
+                        if (!targetUrl) {
+                            const role = data.user && data.user.role ? String(data.user.role).toUpperCase() : '';
+                            if (role === 'ADMIN') targetUrl = ctx() + '/admin/dashboard';
+                            else if (role === 'STAFF') targetUrl = ctx() + '/staff/checkin';
+                        }
+                        if (!targetUrl && window.__svcPendingRedirectUrl) {
+                            targetUrl = window.__svcPendingRedirectUrl;
+                            window.__svcPendingRedirectUrl = '';
+                        }
+                        if (!targetUrl) {
+                            const nextUrl = new URL(window.location.href);
+                            nextUrl.searchParams.delete('openLogin');
+                            targetUrl = nextUrl.toString();
+                        }
+                        setTimeout(() => { window.location.href = targetUrl; }, 450);
+                    } else if (data.accountLocked) {
+                        window.location.href = ctx() + '/auth/account-locked';
                     } else if (data.retryAfter && data.retryAfter > 0) {
                         startLoginLockout(data.retryAfter);
                     } else {
@@ -287,6 +303,7 @@
             method: 'POST',
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
+        try { localStorage.removeItem('svc_admin_nav_groups'); } catch (e) {}
         window.location.reload();
     }
 

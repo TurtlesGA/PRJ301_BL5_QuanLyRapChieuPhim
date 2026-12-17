@@ -237,7 +237,7 @@
 </main>
 
 <!-- GALLERY LIGHTBOX MODAL (Click to enlarge & 2x zoom) -->
-<div class="svc-lightbox" id="svcGalleryLightbox" aria-hidden="true">
+<div class="svc-lightbox svc-detail-lightbox" id="svcGalleryLightbox" aria-hidden="true">
     <div class="svc-lightbox-toolbar">
         <span id="svcLightboxCaption" class="svc-lightbox-caption"></span>
         <div class="svc-lightbox-controls">
@@ -262,5 +262,5 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="${pageContext.request.contextPath}/assets/js/movie-detail.js?v=8"></script>
+<script src="${pageContext.request.contextPath}/assets/js/movie-detail.js?v=10"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

@@ -145,8 +145,9 @@
         lbStage.addEventListener('mousemove', (e) => {
             if (!isZoomed) return;
             const rect = lbStage.getBoundingClientRect();
-            const px = ((e.clientX - rect.left) / rect.width) * 100;
-            const py = ((e.clientY - rect.top) / rect.height) * 100;
+            if (!rect.width || !rect.height) return;
+            const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+            const py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
             lbImg.style.transformOrigin = px + '% ' + py + '%';
         });
 
@@ -366,12 +367,18 @@
             if (anonEl) anonEl.disabled = !eligible;
             if (!eligible) {
                 const reason = data ? data.reviewBlockReason : 'NO_TICKET';
-                const msg = reason === 'WAITING_SHOWTIME'
-                    ? t('reviews.waitShowtimeEnd',
+                let msg;
+                if (reason === 'WAITING_SHOWTIME') {
+                    msg = t('reviews.waitShowtimeEnd',
                         'B\u1ea1n \u0111\u00e3 mua v\u00e9 phim n\u00e0y! T\u00ednh n\u0103ng \u0111\u00e1nh gi\u00e1 s\u1ebd m\u1edf sau khi su\u1ea5t chi\u1ebfu k\u1ebft th\u00fac ({time}).')
-                        .replace('{time}', (data && data.eligibleAfter) ? data.eligibleAfter : '')
-                    : t('reviews.verifiedViewerOnly',
-                        'Ch\u1ec9 t\u00e0i kho\u1ea3n \u0111\u00e3 mua v\u00e9 v\u00e0 xem xong phim n\u00e0y m\u1edbi \u0111\u01b0\u1ee3c vi\u1ebft \u0111\u00e1nh gi\u00e1.');
+                        .replace('{time}', (data && data.eligibleAfter) ? data.eligibleAfter : '');
+                } else if (reason === 'WAITING_CHECKIN') {
+                    msg = t('reviews.waitStaffCheckin',
+                        'V\u00e9 c\u1ee7a b\u1ea1n ch\u01b0a \u0111\u01b0\u1ee3c nh\u00e2n vi\u00ean so\u00e1t v\u00e0o r\u1ea1p. B\u1ea1n ch\u1ec9 c\u00f3 th\u1ec3 \u0111\u00e1nh gi\u00e1 sau khi \u0111\u00e3 so\u00e1t v\u00e9 v\u00e0 xem xong phim.');
+                } else {
+                    msg = t('reviews.verifiedViewerOnly',
+                        'Ch\u1ec9 t\u00e0i kho\u1ea3n \u0111\u00e3 so\u00e1t v\u00e9 v\u00e0o r\u1ea1p v\u00e0 xem xong phim n\u00e0y m\u1edbi \u0111\u01b0\u1ee3c vi\u1ebft \u0111\u00e1nh gi\u00e1.');
+                }
                 showFormAlert(alertEl, msg);
             } else {
                 showFormAlert(alertEl, '');

@@ -5,13 +5,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Starlight View Cinema (SVC)</title>
-    <link rel="icon" type="image/jpeg" href="${pageContext.request.contextPath}/assets/images/svc-logo.jpg">
+    <title><c:out value="${empty siteTitle ? 'Starlight View Cinema (SVC)' : siteTitle}"/></title>
+    <link rel="icon" href="${empty siteFaviconUrl ? pageContext.request.contextPath.concat('/assets/images/svc-logo.jpg') : siteFaviconUrl}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=74">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/svc-theme.css?v=87">
     <script>
         window.SVC_CONTEXT_PATH = '${pageContext.request.contextPath}';
         (function () {
@@ -25,13 +25,15 @@
         })();
     </script>
 </head>
-<body>
+<body data-svc-theme="${empty siteThemePreset ? 'DEFAULT' : siteThemePreset}"
+      data-svc-effect="${empty siteThemeEffect ? 'NONE' : siteThemeEffect}"
+      <c:if test="${not empty siteThemeBgUrl}">data-svc-has-bg="1" style="--svc-custom-bg: url('<c:out value="${siteThemeBgUrl}"/>'); --svc-bg-overlay: ${empty siteThemeBgOpacity ? '0.72' : siteThemeBgOpacity};"</c:if>>
 <header class="svc-header">
     <div class="svc-container svc-header-inner">
         <a href="${pageContext.request.contextPath}/StarlightViewCinemaPRJ301" class="svc-logo" title="Starlight View Cinema">
             <img src="${pageContext.request.contextPath}/assets/images/svc-logo.jpg"
                  alt="SVCinema" class="svc-logo-img">
-            <span class="svc-logo-wordmark">SVCinema</span>
+            <span class="svc-logo-wordmark"><c:out value="${empty siteBrandName ? 'SVCinema' : siteBrandName}"/></span>
         </a>
 
         <form class="svc-search-form" action="${pageContext.request.contextPath}/movies" method="get">
@@ -141,10 +143,34 @@
                                 <i class="ti ti-receipt"></i>
                                 <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
                             </a>
+                            <c:if test="${sessionScope.currentUser.role == 'ADMIN' || sessionScope.currentUser.role == 'STAFF'}">
+                                <a href="${pageContext.request.contextPath}${sessionScope.currentUser.role == 'ADMIN' ? '/admin/dashboard' : '/staff/checkin'}"
+                                   class="svc-user-nav-link svc-user-admin-link">
+                                    <i class="ti ti-shield-cog"></i>
+                                    <c:choose>
+                                        <c:when test="${sessionScope.currentUser.role == 'STAFF'}">
+                                            <span data-i18n="nav.staffConfig">Staff Config</span>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span data-i18n="nav.adminConfig">Administrator Config</span>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </a>
+                            </c:if>
                             <button type="button" class="svc-logout-btn" id="svcLogoutBtn">
                                 <i class="ti ti-logout"></i>
                                 <span data-i18n="nav.logout">Đăng xuất</span>
                             </button>
+                            <div class="svc-user-fx-row">
+                                <span class="svc-user-fx-label">
+                                    <i class="ti ti-sparkles"></i>
+                                    <span data-i18n="nav.effectsToggle">Hiệu ứng</span>
+                                </span>
+                                <label class="svc-fx-switch" aria-label="Toggle effects">
+                                    <input type="checkbox" class="svc-fx-toggle-input" checked>
+                                    <span class="svc-fx-slider"></span>
+                                </label>
+                            </div>
                         </div>
                     </div>
                 </c:when>
@@ -281,10 +307,34 @@
                         <i class="ti ti-receipt"></i>
                         <span data-i18n="nav.transactionHistory">Lịch Sử Giao Dịch</span>
                     </a>
+                    <c:if test="${sessionScope.currentUser.role == 'ADMIN' || sessionScope.currentUser.role == 'STAFF'}">
+                        <a href="${pageContext.request.contextPath}${sessionScope.currentUser.role == 'ADMIN' ? '/admin/dashboard' : '/staff/checkin'}"
+                           class="svc-mobile-link svc-user-admin-link">
+                            <i class="ti ti-shield-cog"></i>
+                            <c:choose>
+                                <c:when test="${sessionScope.currentUser.role == 'STAFF'}">
+                                    <span data-i18n="nav.staffConfig">Staff Config</span>
+                                </c:when>
+                                <c:otherwise>
+                                    <span data-i18n="nav.adminConfig">Administrator Config</span>
+                                </c:otherwise>
+                            </c:choose>
+                        </a>
+                    </c:if>
                     <button type="button" class="svc-logout-btn svc-mobile-logout-btn" id="svcMobileLogoutBtn">
                         <i class="ti ti-logout"></i>
                         <span data-i18n="nav.logout">Đăng xuất</span>
                     </button>
+                    <div class="svc-user-fx-row svc-user-fx-row--mobile">
+                        <span class="svc-user-fx-label">
+                            <i class="ti ti-sparkles"></i>
+                            <span data-i18n="nav.effectsToggle">Hiệu ứng</span>
+                        </span>
+                        <label class="svc-fx-switch" aria-label="Toggle effects">
+                            <input type="checkbox" class="svc-fx-toggle-input" checked>
+                            <span class="svc-fx-slider"></span>
+                        </label>
+                    </div>
                 </div>
             </c:when>
             <c:otherwise>

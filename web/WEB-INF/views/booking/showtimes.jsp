@@ -60,20 +60,48 @@
                     <div class="svc-showtime-day-panel ${loop.first ? 'active' : ''}" data-date-panel="${loop.index}">
                         <div class="svc-showtime-grid">
                             <c:forEach var="st" items="${entry.value}">
-                                <a href="${pageContext.request.contextPath}/booking/seats?showtimeId=${st.showtimeId}"
-                                   class="svc-showtime-card">
-                                    <div class="svc-showtime-top">
-                                        <span class="svc-showtime-time"><c:out value="${st.formattedStartTime}"/></span>
-                                        <span class="svc-room-type"><c:out value="${st.roomType}"/></span>
-                                    </div>
-                                    <div class="svc-showtime-room svc-room-name"><c:out value="${st.roomName}"/></div>
-                                    <div class="svc-showtime-foot">
-                                        <span><c:out value="${st.availableSeats}"/>/<c:out value="${st.totalSeats}"/> <span data-i18n="home.seatsLabel">ghế</span></span>
-                                        <strong style="color: var(--svc-gold);">
-                                            <fmt:formatNumber value="${st.basePrice}" type="number" groupingUsed="true"/>đ
-                                        </strong>
-                                    </div>
-                                </a>
+                                <c:choose>
+                                    <c:when test="${st.bookable}">
+                                        <a href="${pageContext.request.contextPath}/booking/seats?showtimeId=${st.showtimeId}"
+                                           class="svc-showtime-card">
+                                            <div class="svc-showtime-top">
+                                                <span class="svc-showtime-time"><c:out value="${st.formattedStartTime}"/></span>
+                                                <span class="svc-room-type"><c:out value="${st.roomType}"/></span>
+                                            </div>
+                                            <div class="svc-showtime-room svc-room-name"><c:out value="${st.roomName}"/></div>
+                                            <div class="svc-showtime-foot">
+                                                <span><c:out value="${st.availableSeats}"/>/<c:out value="${st.totalSeats}"/> <span data-i18n="home.seatsLabel">ghế</span></span>
+                                                <strong style="color: var(--svc-gold);">
+                                                    <fmt:formatNumber value="${st.basePrice}" type="number" groupingUsed="true"/>đ
+                                                </strong>
+                                            </div>
+                                        </a>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <button type="button"
+                                                class="svc-showtime-card svc-showtime-card--paused"
+                                                data-paused-reason="${st.expired ? 'expired' : (!st.roomActive ? 'room' : 'showtime')}">
+                                            <div class="svc-showtime-top">
+                                                <span class="svc-showtime-time"><c:out value="${st.formattedStartTime}"/></span>
+                                                <c:choose>
+                                                    <c:when test="${st.expired}">
+                                                        <span class="svc-room-type svc-room-type--paused" data-i18n="booking.endedBadge">Hết giờ chiếu</span>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <span class="svc-room-type svc-room-type--paused" data-i18n="booking.maintenanceBadge">Bảo trì</span>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </div>
+                                            <div class="svc-showtime-room svc-room-name"><c:out value="${st.roomName}"/></div>
+                                            <div class="svc-showtime-foot">
+                                                <span><c:out value="${st.availableSeats}"/>/<c:out value="${st.totalSeats}"/> <span data-i18n="home.seatsLabel">ghế</span></span>
+                                                <strong style="color: #9ca3af;">
+                                                    <fmt:formatNumber value="${st.basePrice}" type="number" groupingUsed="true"/>đ
+                                                </strong>
+                                            </div>
+                                        </button>
+                                    </c:otherwise>
+                                </c:choose>
                             </c:forEach>
                         </div>
                     </div>
@@ -83,5 +111,5 @@
     </div>
 </main>
 
-<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=1"></script>
+<script src="${pageContext.request.contextPath}/assets/js/booking.js?v=10"></script>
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>
